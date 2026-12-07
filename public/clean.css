@@ -609,3 +609,4 @@ a.pd-host:hover { text-decoration: underline; }
 .tp-main .tp-sub { font-size: 14px; color: var(--ink-2); }
 .st-team-add { border-top: 1px solid var(--line); padding-top: 16px; }
 .st-form-h { grid-column: 1 / -1; margin: 0 0 -4px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.st-form .st-note:empty { display: none; }
