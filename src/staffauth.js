@@ -4,6 +4,7 @@
 // Links work once, for 20 minutes; sessions last 30 days in an HttpOnly cookie. Only token hashes are stored.
 import { sendEmail, emailHtml, sha256, randomToken } from "./portal.js";
 import { BRAND } from "./brand.js";
+import { bearer, hasBearer, newCode, useCode, sendCode, newBearer, TOKEN_MS } from "./appauth.js";
 
 const LINK_MIN = 20, SESSION_DAYS = 30, LINKS_PER_HOUR = 5, COOKIE = "kh_staff";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,6 +13,12 @@ const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 const cookieValue = (request) => { const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)kh_staff=([a-f0-9]{64})/); return m ? m[1] : null; };
 const setCookie = (value, maxAge) => `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+// The app's sign-in calls: JSON, small. They set no cookie and answer only in the response, so any origin may make them.
+async function appJson(request) {
+  if (!(request.headers.get("content-type") || "").includes("application/json")) return null;
+  if (Number(request.headers.get("content-length") || 0) > 400) return null;
+  return request.json().catch(() => null);
+}
 const cleanEmail = (v) => String(v || "").trim().toLowerCase().slice(0, 200);
 
 export const signInMode = (env) => String(env.STAFF_SIGNIN || (env.ACCESS_AUD ? "access" : "email")).toLowerCase() === "email" ? "email" : "access";
@@ -25,8 +32,9 @@ async function ensureOwner(env) {
 }
 
 // The signed-in staff member for this request, or null.
+// The iPhone app sends "Authorization: Bearer <token>" instead of the cookie; then only the token counts.
 export async function staffSession(request, env) {
-  const v = cookieValue(request);
+  const v = hasBearer(request) ? bearer(request) : cookieValue(request);
   if (!v) return null;
   const r = await env.DB.prepare(
     `SELECT u.email, u.role FROM staff_sessions s JOIN staff_users u ON u.email = s.email
@@ -97,6 +105,34 @@ export async function staffAuthRoutes(request, env, url) {
         .bind(await sha256(sess), row.email, iso(), iso(Date.now() + SESSION_DAYS * 864e5)),
     ]);
     return new Response(null, { status: 303, headers: { location: "/", "set-cookie": setCookie(sess, SESSION_DAYS * 86400), "cache-control": "no-store" } });
+  }
+  // ---------- The iPhone app: an emailed 6-digit code traded for a bearer token ----------
+  if (url.pathname === "/api/staff/app/login" && request.method === "POST") {
+    await ensureOwner(env);
+    const b = await appJson(request); if (!b) return json({ error: "send JSON" }, 415);
+    const email = cleanEmail(b.email);
+    if (!EMAIL.test(email)) return json({ error: "Check the email address." }, 400);
+    const u = await env.DB.prepare(`SELECT email FROM staff_users WHERE email = ? AND removed_at IS NULL`).bind(email).first();
+    let dev = null;
+    if (u) {
+      const code = await newCode(env, `staff:${email}`, LINKS_PER_HOUR, 60);
+      if (code) { const r = await sendCode(env, email, code); if (r.dev) dev = code; }
+    }
+    return json({ ok: true, ...(dev ? { dev_code: dev } : {}) });
+  }
+  if (url.pathname === "/api/staff/app/auth" && request.method === "POST") {
+    const b = await appJson(request); if (!b) return json({ error: "send JSON" }, 415);
+    const email = cleanEmail(b.email), code = String(b.code || "").replace(/\D/g, "");
+    const u = EMAIL.test(email) && await env.DB.prepare(`SELECT email, role FROM staff_users WHERE email = ? AND removed_at IS NULL`).bind(email).first();
+    if (!u || !(await useCode(env, `staff:${email}`, code))) return json({ error: "That code isn't right or has expired. Ask for a new one." }, 401);
+    const tok = newBearer(), expires = iso(Date.now() + TOKEN_MS);
+    await env.DB.prepare(`INSERT INTO staff_sessions (token_hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)`).bind(await sha256(tok), email, iso(), expires).run();
+    return json({ token: tok, expires_at: expires, role: u.role });
+  }
+  if (url.pathname === "/api/staff/app/logout" && request.method === "POST") {
+    const v = bearer(request);
+    if (v) await env.DB.prepare(`DELETE FROM staff_sessions WHERE token_hash = ?`).bind(await sha256(v)).run();
+    return json({ ok: true });
   }
   if (url.pathname === "/api/staff/logout" && request.method === "POST") {
     const v = cookieValue(request);

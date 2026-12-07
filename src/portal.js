@@ -8,6 +8,7 @@
 // Vars: STRIPE_PUBLISHABLE_KEY, PORTAL_HOSTS, MAIL_FROM, MAIL_REPLY_TO, CARD_PAYMENTS ("on"/"off"), CARD_FEE_BPS.
 
 import { ownerApi } from "./owner.js";
+import { bearer, hasBearer, newCode, useCode, sendCode, newBearer, TOKEN_MS } from "./appauth.js";
 import { alertsFor } from "./alerts.js";
 import { welcomeOpen, welcomeSubmit } from "./onboarding.js";
 import { jobOpen, jobUpdate } from "./vendor.js";
@@ -105,8 +106,10 @@ const sameOrigin = (request, url, env) => {
   const o = request.headers.get("origin");
   return o === url.origin || (env.PORTAL_DEV === "1" && !!env.PORTAL_ORIGIN && o === env.PORTAL_ORIGIN);
 };
-async function body(request, url, env, max = 4000) {
-  if (!sameOrigin(request, url, env)) throw fail("bad origin", 403);
+async function body(request, url, env, max = 4000, native = false) {
+  // The iPhone app signs its requests with a bearer token instead of a cookie; those are checked against the token only.
+  // `native`: the app's sign-in calls, which set no cookie and answer only in the response, so any origin may make them.
+  if (!native && !hasBearer(request) && !sameOrigin(request, url, env)) throw fail("bad origin", 403);
   if (!(request.headers.get("content-type") || "").includes("application/json")) throw fail("send JSON", 415);
   if (Number(request.headers.get("content-length") || 0) > max) throw fail("too large", 413);
   try { return await request.json(); } catch { throw fail("bad JSON"); }
@@ -118,6 +121,14 @@ function cookieToken(request) {
   return m ? m[1] : null;
 }
 async function currentTenant(request, env) {
+  if (hasBearer(request)) {
+    const b = bearer(request);
+    if (!b) return null;
+    return env.DB.prepare(
+      `SELECT t.* FROM portal_tokens k JOIN portal_tenants t ON t.id = k.tenant_id
+        WHERE k.hash = ? AND k.kind = 'app' AND k.expires_at > ? AND t.active = 1`
+    ).bind(await sha256(b), iso()).first();
+  }
   const tok = cookieToken(request);
   if (!tok) return null;
   return env.DB.prepare(
@@ -363,6 +374,39 @@ async function tenantApi(request, env, url, preview = null) {
     return json({ ok: true }, 200, { "set-cookie": sessionCookie(session, SESSION_DAYS * 86400) });
   }
 
+  // ---------- The iPhone app: sign in with an emailed 6-digit code, then a bearer token ----------
+  if (route === "POST /tapi/app/login") {
+    const b = await body(request, url, env, 400, true);
+    const email = String(b.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw fail("Enter your email address.");
+    const t = await env.DB.prepare(`SELECT id, email FROM portal_tenants WHERE email = ? AND active = 1`).bind(email).first();
+    console.log("app login", t ? `match ${t.id}` : "no match", url.hostname);
+    let dev = null;
+    if (t) {
+      const code = await newCode(env, `tenant:${t.id}`);
+      if (code) { const r = await sendCode(env, t.email, code); if (r.dev) dev = code; }
+    }
+    // Same answer whether or not the email is on file.
+    return json({ ok: true, ...(dev ? { dev_code: dev } : {}) });
+  }
+  if (route === "POST /tapi/app/auth") {
+    const b = await body(request, url, env, 400, true);
+    const email = String(b.email || "").trim().toLowerCase(), code = String(b.code || "").replace(/\D/g, "");
+    const t = email && await env.DB.prepare(`SELECT id FROM portal_tenants WHERE email = ? AND active = 1`).bind(email).first();
+    if (!t || !(await useCode(env, `tenant:${t.id}`, code))) throw fail("That code isn't right or has expired. Ask for a new one.", 401);
+    const tok = newBearer(), expires = iso(new Date(Date.now() + TOKEN_MS));
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO portal_tokens (hash, tenant_id, kind, expires_at) VALUES (?, ?, 'app', ?)`).bind(await sha256(tok), t.id, expires),
+      env.DB.prepare(`UPDATE portal_tenants SET last_login_at = ? WHERE id = ?`).bind(iso(), t.id),
+    ]);
+    return json({ token: tok, expires_at: expires });
+  }
+  if (route === "POST /tapi/app/logout") {
+    const b = bearer(request);
+    if (b) await env.DB.prepare(`DELETE FROM portal_tokens WHERE hash = ? AND kind = 'app'`).bind(await sha256(b)).run();
+    return json({ ok: true });
+  }
+
   if (route === "POST /tapi/logout") {
     await body(request, url, env);
     const tok = cookieToken(request);
@@ -544,7 +588,7 @@ async function tenantApi(request, env, url, preview = null) {
 
   const del = url.pathname.match(/^\/tapi\/methods\/(pm_[A-Za-z0-9]+)$/);
   if (request.method === "DELETE" && del) {
-    if (!sameOrigin(request, url, env)) throw fail("bad origin", 403);
+    if (!hasBearer(request) && !sameOrigin(request, url, env)) throw fail("bad origin", 403);
     await ownMethod(env, t, del[1]);
     await stripe(env, "POST", `/v1/payment_methods/${del[1]}/detach`);
     if (t.autopay_pm === del[1]) await env.DB.prepare(`UPDATE portal_tenants SET autopay_pm = NULL WHERE id = ?`).bind(t.id).run();

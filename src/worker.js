@@ -328,7 +328,8 @@ export default {
 
 // ---------- Shared checks for posts from Keeps House's own pages ----------
 async function readPost(request, url, maxBytes) {
-  if (request.headers.get("origin") !== url.origin) return [null, json({ error: "bad origin" }, 403)];
+  // The iPhone app's bearer-token requests carry no page origin; their token is the check (see appauth.js).
+  if (!request.headers.has("authorization") && request.headers.get("origin") !== url.origin) return [null, json({ error: "bad origin" }, 403)];
   if (!(request.headers.get("content-type") || "").includes("application/json")) return [null, json({ error: "send JSON" }, 415)];
   if (Number(request.headers.get("content-length") || 0) > maxBytes) return [null, json({ error: "too large" }, 413)];
   try { return [await request.json(), null]; } catch { return [null, json({ error: "bad JSON" }, 400)]; }
@@ -649,7 +650,7 @@ async function createPayment(request, env, user, url) {
 
 // Undo is allowed until the sync job has entered the receipt.
 async function undoPayment(request, env, url, id) {
-  if (request.headers.get("origin") !== url.origin) return json({ error: "bad origin" }, 403);
+  if (!request.headers.has("authorization") && request.headers.get("origin") !== url.origin) return json({ error: "bad origin" }, 403);
   const r = await env.DB.prepare(`DELETE FROM payments WHERE id = ? AND ext_ref IS NULL`).bind(id).run();
   return r.meta.changes ? json({ id, undone: true }) : json({ error: "Already synced. Void it in the books instead." }, 409);
 }
