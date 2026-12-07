@@ -122,7 +122,7 @@
 // Sections across the top: General, Money, Communication, Hosting. The page shows one at a time (remembered in the address).
 (() => {
   const nav = document.getElementById("st-tabs"); if (!nav) return;
-  const TABS = [["general", "General", ["Company", "Appearance", "How you use Keeps House", "Account", "Team", "Buildings shown", "Office TV"]],
+  const TABS = [["general", "General", ["Company", "Appearance", "How you use Keeps House", "Account", "Team", "Buildings shown", "Office TV", "Roadmap"]],
     ["money", "Money", ["Stripe", "Monthly close"]], ["comms", "Communication", ["Email templates"]], ["hosting", "Hosting", ["Hosting", "Tenant portal address"]]];
   const cards = [...document.querySelectorAll("main section.st-card")];
   const tabOf = (c) => { const t = (c.querySelector(".tp-t") || {}).textContent || ""; return (TABS.find(([, , xs]) => xs.includes(t)) || TABS[0])[0]; };
