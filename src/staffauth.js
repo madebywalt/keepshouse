@@ -4,7 +4,7 @@
 // Links work once, for 20 minutes; sessions last 30 days in an HttpOnly cookie. Only token hashes are stored.
 import { sendEmail, emailHtml, sha256, randomToken } from "./portal.js";
 import { BRAND } from "./brand.js";
-import { bearer, hasBearer, newCode, useCode, sendCode, newBearer, TOKEN_MS } from "./appauth.js";
+import { bearer, hasBearer, newCode, useCode, sendCode, newBearer, TOKEN_MS, tellOffice } from "./appauth.js";
 
 const LINK_MIN = 20, SESSION_DAYS = 30, LINKS_PER_HOUR = 5, COOKIE = "kh_staff";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -144,6 +144,26 @@ export async function staffAuthRoutes(request, env, url) {
 
 // Settings > Team, for signed-in staff. Returns a Response, or null.
 export async function teamRoutes(request, env, url, user) {
+  // Close my account (App Store requirement): removes this person from the team and signs them out everywhere.
+  // Records they made stay. The last owner can't close theirs, or no one could run this Keeps House.
+  if (url.pathname === "/api/staff/app/delete-account" && request.method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    if (b.confirm !== true) return json({ error: "Confirm that you want to close your account." }, 400);
+    const me = cleanEmail(user.email);
+    const row = me && await env.DB.prepare(`SELECT role FROM staff_users WHERE email = ? AND removed_at IS NULL`).bind(me).first();
+    if (!row) return json({ error: "That account isn't on the team." }, 404);
+    if (row.role === "owner") {
+      const others = await env.DB.prepare(`SELECT COUNT(*) AS n FROM staff_users WHERE role = 'owner' AND removed_at IS NULL AND email <> ?`).bind(me).first();
+      if (!others.n) return json({ error: "You're the only owner, so this account can't be closed here. Another owner has to be on the team first." }, 409);
+    }
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE staff_users SET removed_at = ? WHERE email = ?`).bind(iso(), me),
+      env.DB.prepare(`DELETE FROM staff_sessions WHERE email = ?`).bind(me),
+      env.DB.prepare(`DELETE FROM app_codes WHERE who = ?`).bind(`staff:${me}`),
+    ]);
+    await tellOffice(env, `Team member closed their account: ${me}`, [`${me} closed their Keeps House account from the app and can no longer sign in.`, "", "Add them again in Settings > Team if that was a mistake."]);
+    return json({ ok: true });
+  }
   if (url.pathname.startsWith("/api/staff") && user.role === "maintenance") return json({ error: "Your access is repairs only." }, 403);
   if (url.pathname === "/api/staff" && request.method === "GET") {
     const { results } = await env.DB.prepare(`SELECT email, name, role, added_at FROM staff_users WHERE removed_at IS NULL ORDER BY added_at`).all();

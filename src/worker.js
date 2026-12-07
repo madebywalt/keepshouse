@@ -340,7 +340,7 @@ export default {
 const MAINT_GET = new Set(["/api/work-orders", "/api/catalog", "/api/units", "/api/app/config", "/api/settings/company"]);
 function maintenanceMay(method, p) {
   if (method === "GET") return MAINT_GET.has(p) || /^\/api\/photos\/[A-Za-z0-9-]{8,64}$/.test(p);
-  if (method === "POST") return p === "/api/tickets" || p === "/api/suggest" || /^\/api\/tickets\/[A-Za-z0-9-]{1,40}\/(done|reopen|priority|notes|edit)$/.test(p);
+  if (method === "POST") return p === "/api/tickets" || p === "/api/suggest" || p === "/api/staff/app/delete-account" || /^\/api\/tickets\/[A-Za-z0-9-]{1,40}\/(done|reopen|priority|notes|edit)$/.test(p);
   return false;
 }
 

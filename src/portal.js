@@ -8,7 +8,7 @@
 // Vars: STRIPE_PUBLISHABLE_KEY, PORTAL_HOSTS, MAIL_FROM, MAIL_REPLY_TO, CARD_PAYMENTS ("on"/"off"), CARD_FEE_BPS.
 
 import { ownerApi } from "./owner.js";
-import { bearer, hasBearer, newCode, useCode, sendCode, newBearer, TOKEN_MS } from "./appauth.js";
+import { bearer, hasBearer, newCode, useCode, sendCode, newBearer, TOKEN_MS, tellOffice } from "./appauth.js";
 import { alertsFor } from "./alerts.js";
 import { welcomeOpen, welcomeSubmit } from "./onboarding.js";
 import { jobOpen, jobUpdate } from "./vendor.js";
@@ -425,6 +425,23 @@ async function tenantApi(request, env, url, preview = null) {
 
   const t = preview || await currentTenant(request, env);
   if (!t) return json({ error: "signed out" }, 401);
+
+  // Close my account (required for the App Store): signs out everywhere and removes the login. The lease, ledger and
+  // payments stay with the landlord, who is told. The email is released, so the landlord can invite them again later.
+  if (route === "POST /tapi/app/delete-account") {
+    const b = await body(request, url, env, 200);
+    if (b.confirm !== true) throw fail("Confirm that you want to close your account.");
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE portal_tenants SET active = 0, autopay_pm = NULL, email = ? WHERE id = ?`).bind(`closed+${t.id.toLowerCase()}@account.invalid`, t.id),
+      env.DB.prepare(`DELETE FROM portal_tokens WHERE tenant_id = ?`).bind(t.id),
+      env.DB.prepare(`DELETE FROM app_codes WHERE who = ?`).bind(`tenant:${t.id}`),
+    ]);
+    console.log("tenant closed account", t.id);
+    await tellOffice(env, `Tenant closed their rent account: ${t.name}`, [`${t.name} closed their rent portal account from the Keeps House app.`, "",
+      `Unit: ${street(t.property)} · ${t.unit}`, "", "Their lease, ledger and payment records are unchanged. Autopay is off and they're signed out everywhere.",
+      "To give them access again, add them on the Rent portal page."]);
+    return json({ ok: true });
+  }
 
   // Messages with the manager, and documents the manager shared. Both belong to the current tenancy of the unit.
   if (url.pathname.startsWith("/tapi/messages") || url.pathname.startsWith("/tapi/docs")) {

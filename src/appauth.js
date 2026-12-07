@@ -73,3 +73,12 @@ export async function sendCode(env, to, code) {
   return sendEmail(env, { to, subject: `${code} is your ${BRAND.name} sign-in code`, text: `${line}\n\n${code}\n\n${after}\n\n${foot()}`, html });
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Tell the office (ALERT_EMAIL, else MAIL_REPLY_TO) that someone closed their own account from the app.
+export async function tellOffice(env, subject, lines) {
+  const to = String(env.ALERT_EMAIL || env.MAIL_REPLY_TO || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!to.length) return;
+  const text = lines.join("\n");
+  await sendEmail(env, { to, subject, text,
+    html: `<pre style="font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;white-space:pre-wrap">${esc(text)}</pre>` }).catch((e) => console.log("office notice", e.message));
+}
