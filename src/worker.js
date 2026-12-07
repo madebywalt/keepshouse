@@ -121,7 +121,7 @@ export default {
     catch (err) { return json({ error: err.message || "unauthorized" }, err.status || 401); }
     // Maintenance (repairs only): tickets, their photos and the lists a ticket needs. Everything else is refused here,
     // before any route runs, so a new route is closed to maintenance until it's added to this list.
-    if (user.role === "maintenance" && !maintenanceMay(request.method, url.pathname)) return json({ error: "Your access is repairs only." }, 403);
+    if (user.role === "maintenance" && !maintenanceMay(request.method, url.pathname)) return json({ error: "You have access to repairs only. Ask an admin for more." }, 403);
     const team = await teamRoutes(request, env, url, user);
     if (team) return team;
 

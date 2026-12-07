@@ -148,13 +148,13 @@ export async function teamRoutes(request, env, url, user) {
   // Records they made stay. The last owner can't close theirs, or no one could run this Keeps House.
   if (url.pathname === "/api/staff/app/delete-account" && request.method === "POST") {
     const b = await request.json().catch(() => ({}));
-    if (b.confirm !== true) return json({ error: "Confirm that you want to close your account." }, 400);
+    if (b.confirm !== true) return json({ error: "Please confirm you want to close your account." }, 400);
     const me = cleanEmail(user.email);
     const row = me && await env.DB.prepare(`SELECT role FROM staff_users WHERE email = ? AND removed_at IS NULL`).bind(me).first();
     if (!row) return json({ error: "That account isn't on the team." }, 404);
     if (row.role === "owner") {
       const others = await env.DB.prepare(`SELECT COUNT(*) AS n FROM staff_users WHERE role = 'owner' AND removed_at IS NULL AND email <> ?`).bind(me).first();
-      if (!others.n) return json({ error: "You're the only owner, so this account can't be closed here. Another owner has to be on the team first." }, 409);
+      if (!others.n) return json({ error: "You're the only admin, so this account can't be closed here. Add another admin to the team first." }, 409);
     }
     await env.DB.batch([
       env.DB.prepare(`UPDATE staff_users SET removed_at = ? WHERE email = ?`).bind(iso(), me),
@@ -164,7 +164,7 @@ export async function teamRoutes(request, env, url, user) {
     await tellOffice(env, `Team member closed their account: ${me}`, [`${me} closed their Keeps House account from the app and can no longer sign in.`, "", "Add them again in Settings > Team if that was a mistake."]);
     return json({ ok: true });
   }
-  if (url.pathname.startsWith("/api/staff") && user.role === "maintenance") return json({ error: "Your access is repairs only." }, 403);
+  if (url.pathname.startsWith("/api/staff") && user.role === "maintenance") return json({ error: "You have access to repairs only. Ask an admin for more." }, 403);
   if (url.pathname === "/api/staff" && request.method === "GET") {
     const { results } = await env.DB.prepare(`SELECT email, name, role, added_at FROM staff_users WHERE removed_at IS NULL ORDER BY added_at`).all();
     return json({ staff: results, me: user.email || "", mode: signInMode(env) });

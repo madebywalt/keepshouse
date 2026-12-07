@@ -19,7 +19,7 @@
     list.textContent = "";
     for (const p of d.staff) {
       const li = el("li", "tp-li"); const main = el("span", "tp-main");
-      main.append(el("span", null, p.name || p.email), el("span", "tp-sub", `${p.name ? p.email + " · " : ""}${p.role === "owner" ? "Owner" : p.role === "maintenance" ? "Repairs only" : "Team"}`));
+      main.append(el("span", null, p.name || p.email), el("span", "tp-sub", `${p.name ? p.email + " · " : ""}${p.role === "owner" ? "Admin" : p.role === "maintenance" ? "Repairs only" : "Team"}`));
       li.append(main);
       if (p.email !== d.me) {
         const b = el("button", "btn btn-quiet", "Remove"); b.type = "button";

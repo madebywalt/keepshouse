@@ -430,7 +430,7 @@ async function tenantApi(request, env, url, preview = null) {
   // payments stay with the landlord, who is told. The email is released, so the landlord can invite them again later.
   if (route === "POST /tapi/app/delete-account") {
     const b = await body(request, url, env, 200);
-    if (b.confirm !== true) throw fail("Confirm that you want to close your account.");
+    if (b.confirm !== true) throw fail("Please confirm you want to close your account.");
     await env.DB.batch([
       env.DB.prepare(`UPDATE portal_tenants SET active = 0, autopay_pm = NULL, email = ? WHERE id = ?`).bind(`closed+${t.id.toLowerCase()}@account.invalid`, t.id),
       env.DB.prepare(`DELETE FROM portal_tokens WHERE tenant_id = ?`).bind(t.id),
@@ -438,8 +438,8 @@ async function tenantApi(request, env, url, preview = null) {
     ]);
     console.log("tenant closed account", t.id);
     await tellOffice(env, `Tenant closed their rent account: ${t.name}`, [`${t.name} closed their rent portal account from the Keeps House app.`, "",
-      `Unit: ${street(t.property)} · ${t.unit}`, "", "Their lease, ledger and payment records are unchanged. Autopay is off and they're signed out everywhere.",
-      "To give them access again, add them on the Rent portal page."]);
+      `Unit: ${street(t.property)} · ${t.unit}`, "", "Their lease, ledger and payment records are unchanged. Autopay is off, and they're signed out everywhere.",
+      "To give them access again, invite them from the Rent portal page."]);
     return json({ ok: true });
   }
 
