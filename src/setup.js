@@ -21,7 +21,7 @@ export async function setupState(env, user, emailMode) {
     // Company: done once a name is set (Settings > Company, or the COMPANY_NAME var), not the product's own name.
     { id: "company", done: !!BRAND.name && BRAND.name !== "Keeps House", href: "/settings#general" },
     { id: "buildings", done: blds > 0 && units > 0, href: "/buildings" },
-    { id: "tenants", done: tenants > 0, href: "/tenants" },
+    { id: "tenants", done: tenants > 0, href: "/tenants#import" },
     { id: "balances", done: tenants > 0 && opened >= tenants, href: "/owes", count: tenants ? `${opened} of ${tenants}` : "" },
     { id: "stripe", done: stripeOn(env), href: "/settings#money" },
     { id: "portal", done: portal > 0 || door > 0, href: "/portal" },

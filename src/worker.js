@@ -22,6 +22,7 @@ import { listAlerts, addAlert, removeAlert } from "./alerts.js";
 import { roster, formerBalances, formerPayment, moveIn, moveOut, setMoveOut, previewLetter, sendLetter, saveTemplate, archiveTemplate, changeRent } from "./moves.js";
 import { loadBrand, saveCompany, BRAND } from "./brand.js";
 import { setupState, setSetupHidden } from "./setup.js";
+import { importTenants } from "./importer.js";
 import { signInMode, staffSession, staffAuthRoutes, teamRoutes, openPath } from "./staffauth.js";
 
 // Tidy-up uses Claude when ANTHROPIC_API_KEY is set (wrangler secret), else Cloudflare Workers AI.
@@ -293,6 +294,12 @@ export default {
         if (!ob[1]) return json(await startOnboarding(env, b, user.email));
         return json(ob[2] === "resend" ? await resendOnboarding(env, ob[1], user.email) : await cancelOnboarding(env, ob[1], user.email));
       } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
+    // Import tenants from a spreadsheet: check first (commit false), then save (commit true).
+    if (route === "POST /api/tenants/import") {
+      const [b, bad] = await readPost(request, url, 400000);
+      if (bad) return bad;
+      try { return json(await importTenants(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
     }
     if (MOVES[route]) {
       const [b, bad] = await readPost(request, url, 20000);

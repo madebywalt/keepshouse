@@ -42,7 +42,8 @@
       <p class="sub" id="sub">Loading…</p>
     </header>
     <div id="tn-stats"></div>
-    <nav class="pills" id="pills" aria-label="Filter"></nav>
+    <div class="ct-bar"><nav class="pills" id="pills" aria-label="Filter"></nav><button class="t-btn imp-open" type="button" id="imp-open" aria-expanded="false" aria-controls="imp">Import from a spreadsheet</button></div>
+    <section class="card tp-card imp" id="imp" aria-labelledby="imp-h" hidden></section>
     <div id="list" aria-live="polite"></div>
     <div id="sent"></div>
     <div id="former"></div>
@@ -51,6 +52,7 @@
   </main>
   <script src="buildings.js"></script>
   <script src="tenants.js"></script>
+  <script src="import.js"></script>
   <script src="appbar.js"></script>
   <script src="nav.js"></script>
 </body>

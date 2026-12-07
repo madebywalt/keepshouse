@@ -660,3 +660,31 @@ a.pd-host:hover { text-decoration: underline; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .su-next { border-color: var(--mint); } }
 @media (prefers-reduced-motion: reduce) { .su-bar i { transition: none; } }
 @media (max-width: 520px) { .su { padding: 16px 16px 6px; } .su-step { gap: 10px; } .su-go { padding: 0 12px; min-height: 34px; } }
+
+/* ---------- Import tenants from a spreadsheet ---------- */
+.imp-open { width: auto; padding: 0 16px; white-space: nowrap; }
+.imp { margin: 8px 0 20px; }
+.imp-body { padding: 4px 16px 16px; display: grid; gap: 12px; }
+.imp-lede { margin: 0; font-size: 15px; max-width: 62ch; }
+.imp-cols { margin: 0; color: var(--ink-2); font-size: 14px; }
+.imp-cols b { color: var(--ink); font-weight: 500; }
+.imp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.imp-acts .t-btn, .imp-pick { width: auto; padding: 0 16px; display: inline-flex; align-items: center; cursor: pointer; position: relative; }
+.imp-tpl { font-size: 14px; color: var(--in); }
+.imp-err { margin: 0; color: var(--neg); font-size: 14px; }
+.imp-err:empty { display: none; }
+.imp-file { margin: 0; font-size: 13px; color: var(--ink-2); }
+.imp-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.imp-facts li { display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+.imp-facts b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.imp-facts li.ok b { color: var(--in); }
+.imp-facts li.bad { border-color: var(--c-bad-bg); background: var(--c-bad-bg); }
+.imp-facts li.bad b { color: var(--neg); }
+.imp-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.imp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.imp-table th, .imp-table td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+.imp-table thead th { border-top: 0; color: var(--ink-2); font-weight: 500; font-size: 13px; }
+.imp-table tr.bad td:last-child { color: var(--neg); }
+.imp-table tr.skip td:last-child { color: var(--ink-2); }
+.imp-note { margin: 0; color: var(--ink-2); font-size: 14px; }
+@media (max-width: 640px) { .imp-open { padding: 0 12px; font-size: 14px; } }
