@@ -99,7 +99,7 @@
     const flagged = out.rows.filter((r) => r.errors.length || r.skip);
     if (flagged.length) {
       const wrap = el("div", "imp-wrap"), t = el("table", "imp-table"), tb = el("tbody");
-      const hr = el("tr"); ["Row", "Unit", "Tenant", "What's wrong"].forEach((x) => hr.append(el("th", null, x)));
+      const hr = el("tr"); ["Row", "Unit", "Tenant", s.problems ? "What's wrong" : "Why skipped"].forEach((x) => hr.append(el("th", null, x)));
       const th = el("thead"); th.append(hr); t.append(th);
       for (const r of flagged.slice(0, 100)) {
         const tr = el("tr", r.errors.length ? "bad" : "skip");
@@ -107,6 +107,14 @@
         tb.append(tr);
       }
       t.append(tb); wrap.append(t); body.append(wrap);
+      // Phones: the same rows stacked, one block each.
+      const list = el("ul", "imp-list");
+      for (const r of flagged.slice(0, 100)) {
+        const li = el("li", r.errors.length ? "bad" : "skip");
+        li.append(el("b", null, [`Row ${r.row}`, r.building, r.unit].filter(Boolean).join(" · ")), el("span", null, r.tenant || "No name"), el("span", "why", r.errors.join(" ") || r.skip));
+        list.append(li);
+      }
+      body.append(list);
     }
     const acts = el("div", "imp-acts"), err = el("p", "imp-err"); err.setAttribute("role", "alert");
     if (s.problems) {
