@@ -1,0 +1,15 @@
+{
+  "name": "keepshouse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Keeps House: rent, tenants, repairs and books for 5 to 200 units, on Cloudflare Workers and D1.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "setup": "wrangler d1 execute keepshouse --remote --file=d1/schema.sql && wrangler deploy",
+    "sample": "wrangler d1 execute keepshouse --remote --file=d1/sample.sql",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

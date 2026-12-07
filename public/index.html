@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body class="home-page">
+  <main class="wrap home">
+    <header class="head">
+      <a class="gear" href="/settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </a>
+      <p class="kicker"><span class="mark" aria-hidden="true"></span>Keeps House</p>
+      <div class="dh-row">
+        <div class="dh-title"><h1>Dashboard</h1><p class="greet" id="greet">Loading…</p></div>
+        <div class="dh-acts"><a class="btn btn-fill" href="/rent">Collect rent</a><a class="btn" href="/report">File a ticket</a></div>
+      </div>
+    </header>
+
+    <section class="dash" id="dash" aria-label="This month">
+      <div class="kpis">
+        <a class="kpi" href="/owes"><span class="kpi-k">Collected</span><b class="kpi-n" id="k-got">–</b><span class="kpi-s"><span id="k-got-s"></span><i class="kc ok" id="k-got-c" hidden></i></span></a>
+        <a class="kpi" href="/owes"><span class="kpi-k">Balance owed</span><b class="kpi-n" id="k-owe">–</b><span class="kpi-s"><i class="kc" id="k-owe-c" hidden></i></span></a>
+        <a class="kpi" href="/tickets"><span class="kpi-k">Open tickets</span><b class="kpi-n" id="k-tix">–</b><span class="kpi-s"><i class="kc" id="k-tix-c" hidden></i></span></a>
+        <a class="kpi" href="/tenants"><span class="kpi-k">Moving out</span><b class="kpi-n" id="k-out">–</b><span class="kpi-s"><i class="kc" id="k-out-c" hidden></i></span></a>
+      </div>
+      <section class="card chart-card" aria-labelledby="ch-k">
+        <div class="card-head"><h2 class="card-k" id="ch-k">Collected by day</h2><span class="card-m" id="ch-m"></span></div>
+        <div class="chart" id="chart" role="img" aria-label="Rent collected so far this month, by day"></div>
+      </section>
+      <div class="dash-cols">
+      <div class="dash-col">
+        <div class="dash-sec"><h2 class="sec">Still owe this month</h2>
+          <ul class="dash-late" id="late"></ul>
+          <p class="empty" id="late-empty" hidden>Everyone's paid.</p></div>
+      </div>
+      <div class="dash-col">
+        <div class="dash-sec"><h2 class="sec">By building</h2>
+          <ul class="dash-bldg" id="bldg"></ul>
+          <p class="empty" id="bldg-empty" hidden>No rent roll yet.</p></div>
+        <div class="dash-sec"><h2 class="sec">Payouts to escrow</h2>
+          <ul class="dash-po" id="po"></ul>
+          <p class="empty" id="po-empty" hidden>No payouts yet. Online rent reaches the escrow account a few days after it clears.</p></div>
+      </div>
+      </div>
+    </section>
+
+    <nav class="home-links"><a class="board-link" href="/alerts">Alerts</a><a class="board-link" href="/portal">Rent portal</a><a class="board-link" href="/tv">TV board</a></nav>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="home.js"></script>
+  <script src="dash.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

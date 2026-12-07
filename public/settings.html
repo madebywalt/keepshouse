@@ -1,0 +1,133 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Settings · Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body class="st-page">
+  <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Settings</span><span class="appbar-end"></span></header>
+  <main class="wrap">
+    <header class="head">
+      <h1 data-large-title>Settings</h1>
+      <p class="sub">How Keeps House looks and works, your account, money and hosting.</p>
+    </header>
+    <nav class="pills st-tabs" id="st-tabs" aria-label="Settings sections"></nav>
+    <section class="card tp-card st-card">
+      <div class="tp-h"><h2 class="tp-t">Appearance</h2></div>
+      <div class="tp-body">
+        <div class="appear st-appear" role="radiogroup" aria-label="Appearance">
+          <button type="button" role="radio" data-appearance="auto">Auto</button>
+          <button type="button" role="radio" data-appearance="light">Light</button>
+          <button type="button" role="radio" data-appearance="dark">Dark</button>
+        </div>
+        <p class="st-note">Auto follows your phone or computer. Saved on this device.</p>
+      </div>
+    </section>
+    <section class="card tp-card st-card" id="st-role">
+      <div class="tp-h"><h2 class="tp-t">How you use Keeps House</h2></div>
+      <div class="tp-body">
+        <div class="appear st-appear st-roles" role="radiogroup" aria-label="How you use Keeps House">
+          <button type="button" role="radio" data-role="owner">I own the buildings</button>
+          <button type="button" role="radio" data-role="manager">I manage the buildings</button>
+          <button type="button" role="radio" data-role="both">Both</button>
+        </div>
+        <p class="st-note" id="st-role-note">Owners see loans and debt service. Property managers don't: those belong to the building's owner.</p>
+      </div>
+    </section>
+    <section class="card tp-card st-card" id="st-hosting">
+      <div class="tp-h"><h2 class="tp-t">Hosting</h2></div>
+      <div class="tp-body">
+        <div class="st-plans" role="radiogroup" aria-label="Hosting">
+          <button type="button" role="radio" class="st-plan" data-plan="self"><b>Host it yourself</b><span>Runs on your own Cloudflare account. Free; you pay Cloudflare directly for anything over their free tier.</span></button>
+          <button type="button" role="radio" class="st-plan" data-plan="hosted"><b>We host it</b><span>We run it for you: updates, backups and support. $29 a month for up to 20 units, then $1 a month for each unit after that. Pay for the year and get two months free. Rent goes through your own Stripe account: Stripe's processing fees are paid by you, the landlord; we add none.</span></button>
+        </div>
+      </div>
+      <dl class="tp-dl" id="st-host-dl"></dl>
+    </section>
+    <section class="card tp-card st-card" id="st-portal">
+      <div class="tp-h"><h2 class="tp-t">Tenant portal address</h2></div>
+      <p class="st-note st-pad">Where your tenants sign in and pay. Use your own address, like pay.yourcompany.com: add it here, copy one record into wherever your domain is managed, and the secure certificate is set up for you.</p>
+      <div class="tp-body pd-body" id="pd-body"></div>
+    </section>
+    <section class="card tp-card st-card" id="st-stripe">
+      <div class="tp-h"><h2 class="tp-t">Stripe</h2></div>
+      <p class="st-note st-pad">Tenants pay rent through your own Stripe account, so payouts and Stripe's fees are yours; Keeps House adds no fee. Keys are set on the server, never typed into this page.</p>
+      <dl class="tp-dl" id="st-stripe-dl"></dl>
+      <div class="tp-body"><a class="t-btn st-ext" href="https://dashboard.stripe.com" target="_blank" rel="noopener">Open Stripe</a></div>
+    </section>
+    <section class="card tp-card st-card" id="st-close">
+      <div class="tp-h"><h2 class="tp-t">Monthly close</h2></div>
+      <p class="st-note st-pad">One file per month for QuickBooks: rent due, late fees, charges and credits, payments received and Stripe's fees, each with its building and category.</p>
+      <div class="tp-body st-vrow"><input id="st-close-month" type="month"><a class="t-btn" id="st-close-dl" href="#">Download the file</a><a class="t-btn" id="st-close-tot" href="#">Totals file</a></div>
+      <dl class="tp-dl" id="st-close-sum"></dl>
+      <div class="st-close-cats" id="st-close-cats"></div>
+    </section>
+    <section class="card tp-card st-card" id="st-emails">
+      <div class="tp-h"><h2 class="tp-t">Email templates</h2></div>
+      <p class="st-note st-pad">Letters you send tenants from their page (Email). Words in {braces} fill in from the lease. Nothing sends until you press Send.</p>
+      <ul class="tlist st-tpls" id="tpls"></ul>
+      <div class="tp-body"><button class="t-btn" type="button" id="tpl-new">New template</button></div>
+    </section>
+    <section class="card tp-card st-card">
+      <div class="tp-h"><h2 class="tp-t">Office TV</h2></div>
+      <div class="tp-body"><p class="st-note">The maintenance board for the office TV. Open it on the TV's browser and leave it full screen.</p><a class="btn" href="/tv" target="_blank" rel="noopener">Open TV mode</a></div>
+    </section>
+    <section class="card tp-card st-card">
+      <div class="tp-h"><h2 class="tp-t">Buildings shown</h2></div>
+      <p class="st-note st-pad">Turned-off buildings are only hidden on this device. Nothing is deleted.</p>
+      <ul class="tp-list" id="st-bldgs"></ul>
+    </section>
+    <section class="card tp-card st-card">
+      <div class="tp-h"><h2 class="tp-t">Account</h2></div>
+      <dl class="tp-dl"><div class="tp-r"><dt>Signed in as</dt><dd id="st-email">…</dd></div><div class="tp-r"><dt>Sign-in</dt><dd id="st-mode">Cloudflare Access</dd></div></dl>
+      <div class="tp-body"><a class="btn" id="st-signout" href="/cdn-cgi/access/logout">Sign out</a></div>
+    </section>
+    <section class="card tp-card st-card" id="st-team-card" hidden>
+      <div class="tp-h"><h2 class="tp-t">Team</h2></div>
+      <p class="st-note st-pad">Everyone here can sign in with a link sent to their email.</p>
+      <ul class="tp-list" id="st-team"></ul>
+      <form class="tp-body st-team-add" id="st-team-add" novalidate>
+        <label class="field"><span>Name</span><input id="st-team-name" autocomplete="off"></label>
+        <label class="field"><span>Email</span><input id="st-team-email" type="email" autocomplete="off" required></label>
+        <button class="btn" type="submit">Add to team</button>
+        <p class="st-note" id="st-team-msg" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="tenants.js"></script>
+  <script src="settings.js"></script>
+  <script src="team.js"></script>
+  <script src="appbar.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

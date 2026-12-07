@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Sign in · Keeps House</title>
+  <link rel="icon" href="/icons/favicon-32.png">
+  <link rel="stylesheet" href="/new.css">
+  <link rel="stylesheet" href="/clean.css">
+  <style>
+    .si { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+    .si-card { width: 100%; max-width: 400px; }
+    .si-card .kh-mark { font-size: 30px; }
+    .si-card h1 { font-size: 28px; letter-spacing: -.03em; margin: 28px 0 8px; }
+    .si-card p { color: var(--mute, #6B716D); margin: 0 0 20px; }
+    .si-card label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    .si-card input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line, #E4E4E0); font: inherit; }
+    .si-card button { margin-top: 14px; width: 100%; height: 48px; border: 0; border-radius: 99px; background: var(--ink, #111614); color: #fff; font: 600 16px/1 inherit; cursor: pointer; }
+    .si-card button[disabled] { opacity: .6; }
+    .si-msg { margin-top: 16px; min-height: 1.4em; }
+    .si-err { color: #B42318; }
+  </style>
+</head>
+<body>
+  <main class="si">
+    <div class="si-card">
+      <span class="kh-mark" aria-label="Keeps House">keeps<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 1.6 18.4 8.6V17a1.6 1.6 0 0 1-1.6 1.6H3.2A1.6 1.6 0 0 1 1.6 17V8.6Z"/></svg></span>
+      <h1>Sign in</h1>
+      <p>Enter your work email and we'll send you a sign-in link.</p>
+      <form id="si-form" novalidate>
+        <label for="si-email">Email</label>
+        <input id="si-email" type="email" autocomplete="email" inputmode="email" required>
+        <button type="submit">Send my link</button>
+      </form>
+      <p id="si-msg" class="si-msg" aria-live="polite"></p>
+    </div>
+  </main>
+  <script src="/signin.js"></script>
+</body>
+</html>

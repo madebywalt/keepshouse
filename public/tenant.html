@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tenant · Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body class="tn-page tn-one">
+  <header class="appbar" role="banner"><a class="appbar-back" href="/tenants"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Tenants</a><span class="appbar-title" id="bar-title">Tenant</span><span class="appbar-end"></span></header>
+  <main class="wrap">
+    <header class="head">
+      <a class="bl-back" href="/tenants"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg><span>All tenants</span></a>
+      <h1 data-large-title id="t-name">Tenant</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </header>
+    <div id="t-root"></div>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="tenants.js"></script>
+  <script src="tenant.js"></script>
+  <script src="appbar.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

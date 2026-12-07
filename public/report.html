@@ -1,0 +1,115 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>File a ticket · Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">File a ticket</span><span class="appbar-end"></span></header>
+  <main class="wrap">
+    <header class="head">
+      <h1 data-large-title>File a ticket</h1>
+    </header>
+
+    <form id="form" novalidate>
+      <fieldset>
+        <legend><span class="step">1</span>Building</legend>
+        <div class="chips" id="buildings" role="radiogroup" aria-label="Building"><p class="loading">Loading buildings…</p></div>
+      </fieldset>
+
+      <fieldset id="unit-set" hidden>
+        <legend><span class="step">2</span>Unit</legend>
+        <div class="chips units" id="units" role="radiogroup" aria-label="Unit"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">3</span>What's wrong?</legend>
+        <textarea id="summary" rows="3" maxlength="500" placeholder="e.g. Kitchen sink leaking under the cabinet" required></textarea>
+        <p class="hint" id="hint">Say where in the unit and what you see. Claude tidies it up for the vendor.</p>
+        <div class="ai" id="ai" hidden aria-live="polite">
+          <p class="ai-head"><span class="spark" aria-hidden="true">✦</span><span id="ai-state">Tidied up</span>
+            <button type="button" class="link" id="ai-undo">Use my words</button></p>
+          <textarea id="clean" rows="2" maxlength="200" aria-label="Tidied description"></textarea>
+          <div class="ai-row">
+            <label>Issue<select id="issue"></select></label>
+            <label>Trade<select id="trade"></select></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">4</span>How urgent?</legend>
+        <div class="seg" role="radiogroup" aria-label="Priority">
+          <label><input type="radio" name="priority" value="Urgent"><span><b>Urgent</b>Today — leak, no heat, no power, safety</span></label>
+          <label><input type="radio" name="priority" value="Normal" checked><span><b>Normal</b>This week</span></label>
+          <label><input type="radio" name="priority" value="Low"><span><b>Low</b>When there's time</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">5</span>Photos <span class="opt">optional, up to 4</span></legend>
+        <div class="photos" id="photos">
+          <label class="add-photo">
+            <input type="file" id="photo-input" accept="image/*" multiple>
+            <span>+ Add photo</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="error" id="error" role="alert"></p>
+      <button type="submit" class="submit" id="submit">Log it</button>
+    </form>
+
+    <section class="done" id="done" hidden aria-live="polite">
+      <p class="check" aria-hidden="true">✓</p>
+      <h2>Logged</h2>
+      <p id="done-text"></p>
+      <p class="note" id="done-note">It's on the board now.</p>
+      <div class="fixed" id="fixed">
+        <p class="fixed-q">Already fixed it?</p>
+        <textarea id="fix-note" rows="2" maxlength="1000" placeholder="What you did (optional), e.g. Replaced 4 bulbs"></textarea>
+        <p class="error" id="fix-error" role="alert"></p>
+        <button type="button" class="fix-btn" id="mark-done">Mark done</button>
+      </div>
+      <div class="done-actions">
+        <button type="button" class="submit" id="another">Report another</button>
+        <a class="ghost" href="/">Home</a>
+        <a class="ghost" href="/tickets">Open tickets</a>
+      </div>
+    </section>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="report.js"></script>
+  <script src="appbar.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tenants · Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body class="tn-page">
+  <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Tenants</span><span class="appbar-end"></span></header>
+  <main class="wrap">
+    <header class="head">
+      <h1 data-large-title>Tenants</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </header>
+    <div id="tn-stats"></div>
+    <nav class="pills" id="pills" aria-label="Filter"></nav>
+    <div id="list" aria-live="polite"></div>
+    <div id="sent"></div>
+    <div id="former"></div>
+    <div class="t-btns tp-new" id="former-csv" hidden><a class="t-btn tn-csv" href="/api/former-balances.csv">Download as a spreadsheet</a></div>
+    <div id="past"></div>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="tenants.js"></script>
+  <script src="appbar.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

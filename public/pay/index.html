@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pay rent</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#EFEDE7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rent">
+  <link rel="icon" href="/pay/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pay/pay.css">
+  <script src="/pay/brand.js"></script>
+</head>
+<body>
+  <div class="frame">
+    <header class="top">
+      <span class="mark" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg><span data-brand="name">your property manager</span></span>
+      <button type="button" class="link" id="signout" hidden>Sign out</button>
+    </header>
+
+    <main id="app" aria-live="polite">
+      <p class="loading" id="loading">Loading…</p>
+
+      <!-- Sign in -->
+      <section id="v-login" class="v-center" hidden>
+        <div class="auth-card">
+          <h1>Pay your rent</h1>
+          <p class="lede">Enter the email we have on file. We'll send you a link to sign in.</p>
+          <form id="login-form" novalidate>
+            <label class="field"><span>Email</span>
+              <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>
+            <p class="err" id="login-err" role="alert"></p>
+            <button class="btn" id="login-btn" type="submit">Email me a link</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="v-sent" class="v-center" hidden>
+        <div class="auth-card">
+          <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h18v11H3z"/><path d="m3.5 7 8.5 6.5L20.5 7"/></svg></div>
+          <h1>Check your email</h1>
+          <p class="lede">If <b id="sent-to"></b> is on file, a sign-in link is on its way. It expires in 20 minutes.</p>
+          <p class="dev" id="dev-link" hidden></p>
+          <button type="button" class="link" id="again">Use a different email</button>
+        </div>
+      </section>
+
+      <section id="v-auth" class="v-center" hidden>
+        <div class="auth-card">
+          <h1>Signing you in…</h1>
+          <p class="err" id="auth-err" role="alert"></p>
+          <button type="button" class="btn" id="auth-new" hidden>Get a new link</button>
+        </div>
+      </section>
+
+      <!-- Account -->
+      <section id="v-home" hidden>
+        <div class="greet">
+          <h1 class="hello" id="hello"></h1>
+          <p class="where" id="where"></p>
+        </div>
+        <div class="alerts" id="alerts" hidden></div>
+        <div class="cols">
+          <div class="col">
+            <article class="due" id="due">
+              <p class="due-k" id="due-k"></p>
+              <p class="due-paid" id="due-paid" hidden><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span id="due-paid-t"></span></p>
+              <p class="due-amt" id="due-amt"></p>
+              <p class="due-sub" id="due-sub"></p>
+              <p class="due-proc" id="due-proc" hidden></p>
+              <button type="button" class="btn btn-mint" id="pay-open"></button>
+              <p class="due-ap" id="due-ap" hidden></p>
+            </article>
+
+            <article class="tile" id="t-activity">
+              <h2 id="history-h">Activity</h2>
+              <ul class="list" id="history"></ul>
+              <p class="muted" id="history-empty" hidden>No payments yet.</p>
+              <a class="row-link" id="stmt-link" href="/tapi/statement" target="_blank" rel="noopener" hidden>See all and statement</a>
+              <button type="button" class="row-link" id="hist-more" hidden>See all</button>
+            </article>
+
+            <article class="tile" id="t-howpay" hidden>
+              <h2>How you pay</h2>
+              <div class="ap-row">
+                <div><p class="ap-t">Autopay</p><p class="muted" id="ap-sub"></p></div>
+                <button type="button" class="switch" id="ap-switch" role="switch" aria-checked="false" aria-labelledby="ap-label"><span></span></button>
+                <span id="ap-label" class="sr">Autopay</span>
+              </div>
+              <ul class="list" id="methods"></ul>
+              <button type="button" class="btn btn-line" id="add-open">Add a bank account</button>
+              <p class="fine" id="methods-fine"></p>
+            </article>
+          </div>
+
+          <div class="col">
+            <nav class="quick" id="quick" aria-label="Quick actions">
+              <button type="button" class="q" id="q-repair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5a4.5 4.5 0 0 0-4.3 5.8L4 16.5 7.5 20l6.2-6.2a4.5 4.5 0 0 0 5.8-4.3l-2.6 2.6-2.8-.6-.6-2.8z"/></svg><span>Request a repair</span></button>
+              <button type="button" class="q" id="q-msg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Message <span data-brand="name">your property manager</span></span></button>
+              <button type="button" class="q" id="q-docs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4M9.5 12h5M9.5 16h5"/></svg><span>Documents</span></button>
+            </nav>
+
+            <article class="tile" id="t-repairs">
+              <h2>Repairs</h2>
+              <ul class="list" id="tickets"></ul>
+              <button type="button" class="row-link" id="tickets-done" hidden></button>
+              <ul class="list" id="tickets-old" hidden></ul>
+              <p class="muted" id="tickets-empty" hidden>No repair requests in the last few months.</p>
+              <button type="button" class="btn btn-line" id="rep-open">Request a repair</button>
+              <form class="rep" id="rep-form" hidden novalidate>
+                <p class="rep-em">Emergency (a leak, no heat, a lockout, anything unsafe)? Call <a data-brand="phone">the office</a> right away. For fire, smoke or a gas smell, get out first, then call 911.</p>
+                <label class="rep-l" for="rep-text">What needs fixing?</label>
+                <textarea id="rep-text" rows="4" maxlength="500" placeholder="The kitchen faucet drips, even when it's off."></textarea>
+                <div class="rep-photos" id="rep-photos">
+                  <label class="rep-add"><input type="file" accept="image/*" id="rep-file" multiple><span>Add a photo</span></label>
+                </div>
+                <label class="rep-ck"><input type="checkbox" id="rep-entry"><span>OK to come in if I'm not home</span></label>
+                <p class="err" id="rep-err" role="alert"></p>
+                <div class="btn-pair"><button type="button" class="btn btn-line" id="rep-cancel">Cancel</button><button type="submit" class="btn" id="rep-send">Send request</button></div>
+              </form>
+              <p class="rep-done" id="rep-done" hidden>Got it. We'll be in touch within one business day to set a time.</p>
+            </article>
+
+            <article class="tile" id="t-msgs">
+              <h2>Messages</h2>
+              <button type="button" class="msg-prev" id="msg-prev" hidden>
+                <i class="dot" id="msg-dot" hidden></i>
+                <span class="msg-main"><span class="msg-who" id="msg-who"></span><span class="msg-body" id="msg-body"></span></span>
+                <span class="msg-when" id="msg-when"></span>
+              </button>
+              <p class="muted" id="pm-empty" hidden>Questions about your home or your account? Send <span data-brand="name">your property manager</span> a message. We reply within one business day.</p>
+              <button type="button" class="btn btn-line" id="msg-write">Write a message</button>
+            </article>
+
+            <article class="tile" id="t-me">
+              <h2>My contact details</h2>
+              <dl class="lease" id="me-dl"></dl>
+              <button type="button" class="btn btn-line" id="me-edit">Update my details</button>
+              <form class="rep" id="me-form" hidden novalidate>
+                <label class="field"><span>Phone</span><input id="me-phone" type="tel" autocomplete="tel" inputmode="tel"></label>
+                <label class="field"><span>Email for updates from <span data-brand="name">your property manager</span></span><input id="me-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+                <label class="field"><span>Emergency contact</span><input id="me-ename" type="text" autocomplete="off" placeholder="Name"></label>
+                <label class="field"><span>Emergency contact's phone</span><input id="me-ephone" type="tel" autocomplete="off" inputmode="tel"></label>
+                <p class="fine me-note">To change the email you sign in with, contact <a data-brand="phone">the office</a>.</p>
+                <p class="err" id="me-err" role="alert"></p>
+                <div class="btn-pair"><button type="button" class="btn btn-line" id="me-cancel">Cancel</button><button type="submit" class="btn" id="me-save">Save</button></div>
+              </form>
+              <p class="rep-done" id="me-done" hidden>Saved. Thank you.</p>
+              <button type="button" class="row-link" id="name-open">Request a name change</button>
+              <form class="rep" id="name-form" hidden novalidate>
+                <p class="muted"><span data-brand="name">Your property manager</span> updates the name on your lease. We'll confirm by message within one business day.</p>
+                <label class="field"><span>Your full name, as it should appear on your lease</span><input id="name-new" type="text" autocomplete="name"></label>
+                <label class="field"><span>Reason (optional)</span><input id="name-why" type="text" autocomplete="off" placeholder="For example, marriage"></label>
+                <p class="err" id="name-err" role="alert"></p>
+                <div class="btn-pair"><button type="button" class="btn btn-line" id="name-cancel">Cancel</button><button type="submit" class="btn" id="name-send">Send request</button></div>
+              </form>
+              <p class="rep-done" id="name-done" hidden>Request sent. We'll confirm by message within one business day.</p>
+            </article>
+
+            <article class="tile" id="t-lease">
+              <h2>My lease</h2>
+              <dl class="lease" id="lease"></dl>
+              <p class="fine">Something look wrong? Contact <a data-brand="phone">the office</a>.</p>
+            </article>
+
+            <article class="tile" id="t-docs" hidden>
+              <h2>Documents</h2>
+              <ul class="list" id="docs"></ul>
+            </article>
+          </div>
+        </div>
+
+        <footer class="foot">
+          <p>Questions? Contact <a data-brand="phone">the office</a></p>
+          <p><span data-brand="foot">Your property manager</span></p>
+          <p>Payments are processed securely by Stripe. We never see or store your bank or card numbers.</p>
+        </footer>
+      </section>
+
+      <!-- Messages thread -->
+      <section id="v-thread" hidden>
+        <a class="back" href="#" id="th-back"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg><span>Home</span></a>
+        <h1 class="hello">Messages</h1>
+        <p class="where">With <span data-brand="name">your property manager</span></p>
+        <div class="tile thread">
+          <ol class="pm-msgs" id="pm-msgs"></ol>
+          <p class="muted" id="pm-empty2" hidden>Questions about your home or your account? Send <span data-brand="name">your property manager</span> a message. We reply within one business day.</p>
+          <form class="pm-form" id="pm-form" novalidate>
+            <label class="sr" for="pm-text">Message</label>
+            <textarea id="pm-text" rows="3" maxlength="4000" placeholder="Write a message"></textarea>
+            <p class="err" id="pm-err" role="alert"></p>
+            <button type="submit" class="btn" id="pm-send">Send message</button>
+          </form>
+          <p class="fine">For repairs, use Request a repair on the home page. Emergency? Call <a data-brand="phone">the office</a>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Pay sheet -->
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="s-pay" role="dialog" aria-modal="true" aria-labelledby="pay-h" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <div id="pay-form-wrap">
+      <h2 id="pay-h">Pay rent</h2>
+      <label class="field"><span>Amount</span>
+        <span class="money"><b>$</b><input id="pay-amt" inputmode="decimal" autocomplete="off"></span></label>
+      <p class="hint" id="pay-hint"></p>
+      <fieldset class="field"><legend>Pay from</legend><div id="pay-methods" class="choices"></div></fieldset>
+      <dl class="sum" id="pay-sum"></dl>
+      <p class="err" id="pay-err" role="alert"></p>
+      <button type="button" class="btn" id="pay-go"></button>
+      <button type="button" class="link center" data-close>Cancel</button>
+    </div>
+    <div id="pay-done" class="v-center" hidden>
+      <div class="badge ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h2 id="done-h"></h2>
+      <p class="lede" id="done-p"></p>
+      <button type="button" class="btn" data-close>Done</button>
+    </div>
+  </section>
+
+  <!-- Add a payment method -->
+  <section class="sheet" id="s-add" role="dialog" aria-modal="true" aria-labelledby="add-h" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="add-h">Add a bank account</h2>
+    <p class="lede small">Sign in to your bank to connect it. Stripe handles this. <span data-brand="name">your property manager</span> never sees your login or account number.</p>
+    <div id="pe" class="pe"></div>
+    <p class="err" id="add-err" role="alert"></p>
+    <button type="button" class="btn" id="add-go">Save</button>
+    <button type="button" class="link center" data-close>Cancel</button>
+  </section>
+
+  <script src="/theme.js"></script>
+  <script src="/pay/pay.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Collect rent · Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Collect rent</span><span class="appbar-end"></span></header>
+  <main class="wrap">
+    <header class="head">
+      <h1 data-large-title>Collect rent</h1>
+    </header>
+
+    <form id="form" novalidate>
+      <fieldset>
+        <legend><span class="step">1</span>Building</legend>
+        <div class="chips" id="buildings" role="radiogroup" aria-label="Building"><p class="loading">Loading buildings…</p></div>
+      </fieldset>
+
+      <fieldset id="unit-set" hidden>
+        <legend><span class="step">2</span>Unit</legend>
+        <div class="chips units" id="units" role="radiogroup" aria-label="Unit"></div>
+      </fieldset>
+
+      <section class="pay" id="pay" hidden aria-live="polite">
+        <p class="pay-label">Tenant</p>
+        <h2 class="tenant" id="tenant"></h2>
+        <p class="where" id="where"></p>
+        <p class="already" id="already" hidden></p>
+
+        <div class="paid-by">
+          <p class="pay-label">Paid by</p>
+          <div class="paid-main">
+            <label class="pm"><input type="radio" name="method" value="Cash" checked><span>Cash</span></label>
+            <button type="button" class="pm-other" id="other-btn" aria-expanded="false" aria-controls="more">Other <span aria-hidden="true">▾</span></button>
+          </div>
+          <div class="seg more" id="more" role="radiogroup" aria-label="Other ways to pay" hidden></div>
+        </div>
+
+        <div class="pay-row">
+          <label>Note<input id="reference" inputmode="text" autocomplete="off" maxlength="40" placeholder="Optional"></label>
+          <label>Received<input id="date" type="date"></label>
+        </div>
+
+        <div class="other" id="other" hidden>
+          <label for="amount">Amount</label>
+          <div class="money"><span>$</span><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+        </div>
+
+        <p class="error" id="error" role="alert"></p>
+        <button type="submit" class="submit collect" id="submit">Collect</button>
+        <button type="button" class="link-btn" id="toggle-other">Collect a different amount</button>
+      </section>
+    </form>
+
+    <section class="done" id="done" hidden aria-live="polite">
+      <p class="check" aria-hidden="true">✓</p>
+      <h2 id="done-amount"></h2>
+      <p id="done-text"></p>
+      <p class="note">Saved to the rent ledger.</p>
+      <div class="done-actions">
+        <button type="button" class="submit" id="another">Collect another</button>
+        <button type="button" class="ghost" id="undo">Undo</button>
+        <a class="ghost" href="/">Home</a>
+      </div>
+    </section>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="rent.js"></script>
+  <script src="appbar.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

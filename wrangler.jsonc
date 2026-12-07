@@ -1,0 +1,61 @@
+{
+	// Keeps House on Cloudflare Workers + D1. Fill in the values marked <...>, then `npm run setup`.
+	"name": "keepshouse",
+	"main": "src/worker.js",
+	"compatibility_date": "2026-10-01",
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": true
+	},
+	"ai": { "binding": "AI" },
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "keepshouse",
+			"database_id": "<your D1 database id: npx wrangler d1 create keepshouse>"
+		}
+	],
+	"vars": {
+		// Who you are, as tenants and vendors see it (emails, the tenant portal, statements).
+		"COMPANY_NAME": "<Your Property Co.>",
+		"COMPANY_ADDRESS": "<123 Main St, Anytown, ST 00000>",
+		"COMPANY_PHONE": "",
+		// Staff sign-in: "email" sends sign-in links (OWNER_EMAIL is the first team member; add others in Settings > Team),
+		// or "access" to use Cloudflare Access (Zero Trust) with the two values below.
+		"STAFF_SIGNIN": "email",
+		"OWNER_EMAIL": "<you@yourcompany.com>",
+		// Optional: the first month you collected rent in Keeps House ("YYYY-MM"). Monthly closes before it are flagged as possibly incomplete.
+		"RECEIPTS_FROM": "",
+		"ACCESS_TEAM_DOMAIN": "<yourteam.cloudflareaccess.com>",
+		"ACCESS_AUD": "<the Access application's Audience (AUD) tag>",
+		"ALLOWED_EMAILS": "<you@yourcompany.com>",
+		// Staff app address, and old addresses that should forward to it (comma-separated, optional).
+		"APP_HOST": "<app.yourcompany.com>",
+		"OLD_HOSTS": "",
+		// Tenant rent portal: first host is its address; the rest forward to it.
+		"PORTAL_HOSTS": "<pay.yourcompany.com>",
+		// Optional: let customers use their own domains for the portal (Cloudflare for SaaS). CF_API_TOKEN is a secret.
+		"CF_ZONE_ID": "",
+		// Stripe. Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (wrangler secret put).
+		"STRIPE_PUBLISHABLE_KEY": "<pk_test_... or pk_live_...>",
+		"STRIPE_PMC_BANK": "",
+		"STRIPE_PMC_BANK_CARD": "",
+		"CARD_PAYMENTS": "off",
+		"CARD_FEE_BPS": "290",
+		"LATE_FEES": "off",
+		// Email through Resend. Secret: RESEND_API_KEY.
+		"MAIL_FROM": "<Your Property Co. <rent@yourcompany.com>>",
+		"MAIL_REPLY_TO": "<office@yourcompany.com>",
+		"ALERT_EMAIL": "<office@yourcompany.com>"
+	},
+	"observability": { "enabled": true },
+	"routes": [
+		{ "pattern": "<app.yourcompany.com>", "custom_domain": true },
+		{ "pattern": "<pay.yourcompany.com>", "custom_domain": true }
+	],
+	"triggers": { "crons": ["0 14 1 * *", "0 15 * * *"] },
+	"workers_dev": false,
+	"preview_urls": false
+}

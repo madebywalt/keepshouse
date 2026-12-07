@@ -1,0 +1,21 @@
+/* Keeps House — iPhone-style top bar shared by every screen: back on the left, title in the middle,
+   status bar handled by safe-area insets. The page's own large title sits under it; the small
+   title fades in once that has scrolled away, like iOS. */
+.appbar {
+  position: sticky; top: 0; z-index: 50;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0;
+  background: var(--bg, #0B0C0D);   /* opaque: nothing scrolling underneath may read through */
+  border-bottom: .5px solid transparent; transition: border-color .2s ease;
+  font-family: var(--sans, "IBM Plex Sans", system-ui, sans-serif);
+}
+.appbar.scrolled { border-bottom-color: var(--line-2, rgba(255, 255, 255, .1)); }
+.appbar-back { justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 4px;
+  color: var(--in, #E3AE4F); text-decoration: none; font-size: 17px; font-weight: 500; -webkit-tap-highlight-color: transparent; }
+.appbar-back svg { width: 13px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; margin-right: 4px; }
+.appbar-back:active { opacity: .5; }
+.appbar-title { grid-column: 2; font-size: 17px; font-weight: 600; color: var(--ink, #F2F3F4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw;
+  opacity: 0; transition: opacity .2s ease; }
+.appbar.scrolled .appbar-title, .appbar.always .appbar-title { opacity: 1; }
+.appbar-end { justify-self: end; }
+@media (prefers-reduced-motion: reduce) { .appbar, .appbar-title { transition: none; } }

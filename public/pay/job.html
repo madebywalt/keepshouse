@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Work order</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#EFEDE7">
+  <link rel="icon" href="/pay/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pay/pay.css">
+  <script src="/pay/brand.js"></script>
+</head>
+<body>
+  <div class="frame wc-frame">
+    <header class="top">
+      <span class="mark" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg><span data-brand="name">your property manager</span></span>
+    </header>
+    <main id="app" aria-live="polite">
+      <p class="loading" id="loading">Loading…</p>
+
+      <section id="v-bad" class="v-center" hidden>
+        <div class="auth-card"><h1>Work order</h1><p class="lede" id="bad-msg"></p></div>
+      </section>
+
+      <section id="v-job" hidden>
+        <div class="wc-hero">
+          <p class="wc-kicker" id="jb-where"></p>
+          <h1 id="jb-title"></h1>
+          <p class="jb-tags"><span class="jb-tag" id="jb-pri"></span><span class="jb-tag mute" id="jb-open"></span></p>
+          <p class="lede" id="jb-lede">From <span data-brand="name">your property manager</span>. Add notes and photos as you go, then mark it done. Need to get in? Contact <span data-brand="name">your property manager</span> at <a data-brand="phone">the office number</a>.</p>
+        </div>
+
+        <div class="tile wc-sec" id="jb-done" hidden>
+          <span class="wc-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+          <h2 class="wc-h">Done</h2>
+          <p class="wc-sub" id="jb-done-msg"></p>
+        </div>
+
+        <div class="tile wc-sec" id="jb-photos-sec" hidden>
+          <h2 class="wc-h">Photos</h2>
+          <div class="jb-photos" id="jb-photos"></div>
+        </div>
+
+        <div class="tile wc-sec">
+          <h2 class="wc-h">Notes</h2>
+          <ul class="jb-notes" id="jb-notes"></ul>
+        </div>
+
+        <form class="tile wc-sec" id="jb-form" novalidate>
+          <h2 class="wc-h">Add an update</h2>
+          <label class="field"><span>Note</span><textarea id="jb-text" rows="3" maxlength="1000" placeholder="e.g. Replaced the faucet cartridge, no more drip"></textarea></label>
+          <div class="jb-shots" id="jb-shots"><label class="jb-add"><input type="file" id="jb-file" accept="image/*" multiple><span>+ Photo</span></label></div>
+          <p class="err" id="jb-err" role="alert"></p>
+          <div class="btn-pair jb-btns">
+            <button class="btn btn-line" id="jb-note" type="submit">Save note</button>
+            <button class="btn btn-mint" id="jb-finish" type="button">Mark done</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script src="/pay/lightbox.js"></script>
+  <script src="/pay/job.js"></script>
+</body>
+</html>

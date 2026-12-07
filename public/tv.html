@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <header class="appbar board-bar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Maintenance</span><span class="appbar-end"></span></header>
+  <!-- Sign-in is handled by Cloudflare Access before this page loads. -->
+  <main class="board" id="board">
+    <header class="top">
+      <div class="headline">
+        <p class="kicker"><span class="mark" aria-hidden="true"></span>Keeps House · maintenance</p>
+        <h1 id="headline" data-large-title>Loading work orders…</h1>
+      </div>
+      <div class="top-right">
+        <a class="report" href="/report">+ File a ticket</a>
+        <p class="clock" id="clock"></p>
+        <p class="total" id="total"></p>
+      </div>
+    </header>
+
+    <section class="lanes" id="lanes" aria-label="Work orders by what needs to happen"></section>
+
+    <footer class="foot">
+      <p class="foot-status"><span class="sync-dot" id="sync-dot" aria-hidden="true"></span><span id="sync-text">Connecting…</span></p>
+      <p class="foot-sample" id="sample-flag" hidden>Sample tickets, not live yet</p>
+      <div class="foot-actions">
+        <button type="button" class="ghost" data-action="fullscreen">Full screen (F)</button>
+        <a class="ghost" href="/cdn-cgi/access/logout">Sign out</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="appbar.js"></script>
+</body>
+</html>

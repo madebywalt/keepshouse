@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Welcome</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#EFEDE7">
+  <link rel="icon" href="/pay/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pay/pay.css">
+  <script src="/pay/brand.js"></script>
+</head>
+<body>
+  <div class="frame wc-frame">
+    <header class="top">
+      <span class="mark" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg><span data-brand="name">your property manager</span></span>
+    </header>
+    <main id="app" aria-live="polite">
+      <p class="loading" id="loading">Loading…</p>
+
+      <section id="v-bad" class="v-center" hidden>
+        <div class="auth-card"><h1>Welcome</h1><p class="lede" id="bad-msg"></p></div>
+      </section>
+
+      <section id="v-form" hidden>
+        <div class="wc-hero">
+          <p class="wc-kicker" id="wc-where"></p>
+          <h1>Welcome home</h1>
+          <p class="lede">A few details before you move in. It takes about 3 minutes. We use this for your lease and your online rent account.</p>
+        </div>
+        <form id="wc-form" novalidate>
+          <div class="tile wc-sec">
+            <h2 class="wc-h">You</h2>
+            <label class="field"><span>Full legal name</span><input id="f-name" autocomplete="name" placeholder="First and last, as on your ID"></label>
+            <div class="wc-two">
+              <label class="field"><span>Date of birth</span><input id="f-dob" type="date" autocomplete="bday"></label>
+              <label class="field"><span>Phone</span><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(412) 555-0100"></label>
+            </div>
+            <p class="wc-note">Email: <b id="f-email"></b></p>
+          </div>
+
+          <div class="tile wc-sec">
+            <h2 class="wc-h">Who else is part of this lease?</h2>
+            <p class="wc-sub">Everyone 18 or older who lives here signs the lease. Add children too, so we know who lives here. If someone will co-sign but not live here, add them and choose Co-signer.</p>
+            <div id="people"></div>
+            <button type="button" class="btn btn-line" id="add-person">Add a person</button>
+          </div>
+
+          <div class="tile wc-sec">
+            <h2 class="wc-h">Emergency contact</h2>
+            <p class="wc-sub">Someone we can call if we can't reach you. Not someone who lives with you.</p>
+            <label class="field"><span>Name</span><input id="e-name" autocomplete="off"></label>
+            <div class="wc-two">
+              <label class="field"><span>Relationship</span><input id="e-rel" placeholder="Mother, friend…" autocomplete="off"></label>
+              <label class="field"><span>Phone</span><input id="e-phone" type="tel" inputmode="tel" autocomplete="off"></label>
+            </div>
+          </div>
+
+          <p class="err" id="wc-err" role="alert"></p>
+          <button class="btn btn-mint" id="wc-go" type="submit">Send my details</button>
+        </form>
+      </section>
+
+      <section id="v-done" class="v-center" hidden>
+        <div class="auth-card wc-done">
+          <span class="wc-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+          <h1>You're all set</h1>
+          <p class="lede" id="done-msg"></p>
+          <button type="button" class="btn btn-line" id="edit">Change my details</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <template id="tpl-person">
+    <fieldset class="wc-person">
+      <div class="wc-person-top"><legend class="wc-person-h">Person</legend><button type="button" class="link wc-rm">Remove</button></div>
+      <label class="field"><span>Full name</span><input class="p-name" autocomplete="off"></label>
+      <div class="wc-two">
+        <label class="field p-dob-wrap"><span>Date of birth</span><input class="p-dob" type="date"></label>
+        <label class="field p-age-wrap"><span>Age</span><input class="p-age" type="number" inputmode="numeric" min="0" max="17"></label>
+        <label class="field"><span>Signs the lease?</span>
+          <select class="p-role"><option value="on_lease">Yes, 18 or older</option><option value="occupant">No, a child</option><option value="cosigner">Co-signer, won't live here</option></select></label>
+      </div>
+      <div class="wc-two p-contact">
+        <label class="field"><span>Phone</span><input class="p-phone" type="tel" inputmode="tel" autocomplete="off"></label>
+        <label class="field"><span>Email</span><input class="p-email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+      </div>
+    </fieldset>
+  </template>
+  <script src="/pay/welcome.js"></script>
+</body>
+</html>

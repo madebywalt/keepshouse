@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+               .--.
+.--------------'  '--------------.
+| -----------                    '---------.
+|                                          '--------.
+'-------.--.-------.--.-----------------------------'
+        '--'       '--'
+
+   Designed and built by Swamp Kitten.
+   Small, feral, very good at this.
+   https://swampkitten.com
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Messages · Keeps House</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keeps House">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="appbar.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="new.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="theme.js"></script>
+</head>
+<body class="tn-page bl-page ms-page">
+  <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Messages</span><span class="appbar-end"></span></header>
+  <main class="wrap">
+    <header class="head">
+      <h1 data-large-title>Messages</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </header>
+    <div class="ms">
+      <section class="ms-list" id="ms-list">
+        <div class="ms-list-head"><h2 class="ms-list-t">Conversations</h2><button type="button" class="ms-new-btn" id="ms-new">New message</button></div>
+        <ul class="tlist" id="threads"></ul>
+        <p class="empty" id="threads-empty" hidden>No messages yet. Tenants can write from their rent portal, or start one with New message.</p>
+      </section>
+      <section class="ms-thread" id="ms-thread" hidden>
+        <a class="bl-back" id="ms-back" href="/messages"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg><span>All messages</span></a>
+        <h2 class="ms-who" id="ms-who"></h2>
+        <p class="sub" id="ms-where"></p>
+        <ol class="ms-msgs" id="ms-msgs"></ol>
+        <form class="ms-compose" id="ms-form" novalidate>
+          <label class="sr" for="ms-text">Reply</label>
+          <textarea id="ms-text" rows="3" maxlength="4000" placeholder="Write a reply. The tenant gets it by email and in their rent portal."></textarea>
+          <p class="t-err" id="ms-err"></p>
+          <button type="submit" class="t-btn t-done" id="ms-send">Send</button>
+        </form>
+      </section>
+    </div>
+    <dialog class="srch ms-pick" id="ms-pick">
+      <form method="dialog" class="srch-box"><label class="sr" for="ms-pick-q">Find a tenant</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="ms-pick-q" type="text" placeholder="Tenant, unit or building" autocomplete="off"><button type="submit" class="srch-x">Close</button></form>
+      <ul class="srch-res" id="ms-pick-res"></ul>
+    </dialog>
+  </main>
+  <script src="buildings.js"></script>
+  <script src="messages.js"></script>
+  <script src="appbar.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
