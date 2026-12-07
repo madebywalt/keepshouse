@@ -606,3 +606,6 @@ a.pd-host:hover { text-decoration: underline; }
 .st-form .btn { justify-self: start; }
 .st-form .st-note { grid-column: 1 / -1; margin: 0; min-height: 1.2em; }
 @media (max-width: 600px) { .st-form { grid-template-columns: 1fr; } }
+.tp-main .tp-sub { font-size: 14px; color: var(--ink-2); }
+.st-team-add { border-top: 1px solid var(--line); padding-top: 16px; }
+.st-form-h { grid-column: 1 / -1; margin: 0 0 -4px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
