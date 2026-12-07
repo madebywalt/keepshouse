@@ -39,7 +39,9 @@
     const wrap = el("div", "ow-scroll"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", `Rent received by month, ${name}`);
     const tbl = el("table", "ow-grid"), thead = el("thead"), hr = el("tr");
     hr.append(el("th", "u", "Unit"));
-    g.months.forEach((m) => { const th = el("th", null, mon(m)); th.title = monYear(m); hr.append(th); });
+    // Two-digit year on the first month of each year, only when the months shown cross a year.
+    const years = new Set(g.months.map((m) => m.slice(0, 4))).size > 1;
+    g.months.forEach((m, i) => { const th = el("th", null, years && (i === 0 || m.endsWith("-01")) ? `${mon(m)} ${m.slice(2, 4)}` : mon(m)); th.title = monYear(m); hr.append(th); });
     thead.append(hr); tbl.append(thead);
     const tb = el("tbody"), tot = Object.fromEntries(g.months.map((m) => [m, 0]));
     g.rows.forEach((r) => {
@@ -67,7 +69,7 @@
 
     // Monthly rent file
     const f = el("form", "ow-file"); f.noValidate = true;
-    const lab = el("label", "field"); lab.append(el("span", null, "Monthly rent file"));
+    const lab = el("label", "field"); lab.append(el("span", null, "Monthly rent file for this building"));
     const sel = el("select"); sel.setAttribute("aria-label", "Month");
     [...b.grid.months].reverse().forEach((m) => { const o = el("option", null, monYear(m)); o.value = m; sel.append(o); });
     if (sel.options.length > 1) sel.selectedIndex = 1;   // last full month
@@ -93,7 +95,7 @@
 
   function home(me) {
     const first = String(me.owner.name || "").trim().split(/\s+/)[0];
-    $("#hello").textContent = first ? `Hi ${first}` : "Your buildings";
+    $("#hello").textContent = first ? `Hi, ${first}.` : "Your buildings";
     const n = me.buildings.length;
     $("#where").textContent = n ? `${n} building${n === 1 ? "" : "s"} with ${company}` : `No buildings are linked to you yet. Ask ${company} to link them.`;
     $("#ask").textContent = company.replace(/\.$/, "");
