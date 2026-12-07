@@ -50,7 +50,7 @@
     box.textContent = "";
     const h = el("div", "tp-h"); h.append(el("h2", "tp-t", "Import from a spreadsheet")); h.querySelector("h2").id = "imp-h";
     const body = el("div", "imp-body");
-    body.append(el("p", "imp-lede", "Add everyone who already lives in your buildings at once. Save your spreadsheet as a CSV file with one row per tenant. New buildings and units are added for you."));
+    body.append(el("p", "imp-lede", "Add all your current tenants at once. Save your spreadsheet as a CSV file with one row per tenant. New buildings and units are added for you."));
     const cols = el("p", "imp-cols"); cols.append(el("b", null, "Columns: "), "Building, Unit, Tenant, Rent. Optional: Email, Phone, Lease start, Lease end, Owes today, Deposit.");
     const tpl = el("a", "imp-tpl", "Download a template");
     tpl.href = URL.createObjectURL(new Blob([TEMPLATE], { type: "text/csv" })); tpl.download = "keepshouse-tenants-template.csv";
@@ -59,7 +59,7 @@
     const err = el("p", "imp-err"); err.setAttribute("role", "alert");
     inp.addEventListener("change", () => {
       const f = inp.files && inp.files[0]; if (!f) return;
-      if (f.size > 2_000_000) { err.textContent = "That file is too big. Split it and import it in parts."; return; }
+      if (f.size > 2_000_000) { err.textContent = "That file is too big. Split it into smaller files and import them one at a time (up to 500 rows each)."; return; }
       const r = new FileReader();
       r.onload = () => read(String(r.result || ""), f.name, err);
       r.onerror = () => { err.textContent = "Couldn't read that file."; };
@@ -93,7 +93,7 @@
     if (s.ready || !s.problems) fact(s.ready, s.ready === 1 ? "tenant ready to import" : "tenants ready to import", s.ready ? "ok" : "");
     if (s.new_buildings) fact(s.new_buildings, s.new_buildings === 1 ? "new building" : "new buildings");
     if (s.new_units) fact(s.new_units, s.new_units === 1 ? "new unit" : "new units");
-    if (s.skipped) fact(s.skipped, s.skipped === 1 ? "row skipped, unit already has a tenant" : "rows skipped, units already have a tenant");
+    if (s.skipped) fact(s.skipped, s.skipped === 1 ? "row skipped: the unit already has a tenant" : "rows skipped: the unit already has a tenant");
     if (s.problems) fact(s.problems, s.problems === 1 ? "row to fix" : "rows to fix", "bad");
     body.append(facts);
     const flagged = out.rows.filter((r) => r.errors.length || r.skip);
@@ -110,7 +110,7 @@
     }
     const acts = el("div", "imp-acts"), err = el("p", "imp-err"); err.setAttribute("role", "alert");
     if (s.problems) {
-      body.append(el("p", "imp-note", "Fix those rows in your spreadsheet, save it as CSV again, and choose it again. Nothing has been saved."));
+      body.append(el("p", "imp-note", "Fix those rows in your spreadsheet, save it as a CSV and choose it again. Nothing has been saved yet."));
       const again = el("button", "t-btn", "Choose the file again"); again.type = "button"; again.addEventListener("click", start); acts.append(again);
     } else if (s.ready) {
       body.append(el("p", "imp-note", "Each tenant's balance starts at what they owe today. Rent is added on the 1st of each month from here on."));
@@ -124,7 +124,7 @@
           done.append(el("p", "imp-lede", `${r.imported} ${r.imported === 1 ? "tenant" : "tenants"} imported.`));
           const ref = el("a", "t-btn", "See your tenants"); ref.href = "/tenants"; done.append(ref);
           box.append(done);
-        } catch (e) { err.textContent = e.message; go.disabled = false; go.textContent = `Import ${s.ready} tenants`; }
+        } catch (e) { err.textContent = e.message; go.disabled = false; go.textContent = (s.ready === 1 ? "Import 1 tenant" : `Import ${s.ready} tenants`); }
       });
       const cancel = el("button", "t-btn", "Cancel"); cancel.type = "button"; cancel.addEventListener("click", start);
       acts.append(go, cancel);

@@ -40,11 +40,11 @@ function check(r, i) {
   if (!out.unit) out.errors.push("Unit is missing.");
   if (!out.tenant) out.errors.push("Tenant name is missing.");
   if (rent == null || Number.isNaN(rent) || rent <= 0) out.errors.push("Rent needs an amount, like 1250.");
-  if (Number.isNaN(bal)) out.errors.push("Balance isn't an amount.");
+  if (Number.isNaN(bal)) out.errors.push("Owes today isn't an amount.");
   if (Number.isNaN(dep)) out.errors.push("Deposit isn't an amount.");
   if (out.email && !EMAIL.test(out.email)) out.errors.push("Email doesn't look right.");
-  if (out.lease_start === null) out.errors.push("Lease start isn't a date.");
-  if (out.lease_end === null) out.errors.push("Lease end isn't a date.");
+  if (out.lease_start === null) out.errors.push("Lease start isn't a date, like 1/31/2026.");
+  if (out.lease_end === null) out.errors.push("Lease end isn't a date, like 1/31/2026.");
   if (out.lease_start && out.lease_end && out.lease_end <= out.lease_start) out.errors.push("Lease end is before lease start.");
   return out;
 }
@@ -52,7 +52,7 @@ function check(r, i) {
 export async function importTenants(env, b, by) {
   const rows = Array.isArray(b.rows) ? b.rows : [];
   if (!rows.length) throw fail("The file has no rows.");
-  if (rows.length > MAX_ROWS) throw fail(`That's more than ${MAX_ROWS} rows. Split the file and import it in parts.`);
+  if (rows.length > MAX_ROWS) throw fail(`That file is too big. Split it into smaller files and import them one at a time (up to ${MAX_ROWS} rows each).`);
   const checked = rows.map(check);
   const [{ results: blds }, { results: units }, { results: ten }] = await env.DB.batch([
     env.DB.prepare(`SELECT property FROM buildings`), env.DB.prepare(`SELECT property, unit FROM units`), env.DB.prepare(`SELECT property, unit, tenant FROM tenants`),
