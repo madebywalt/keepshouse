@@ -627,3 +627,6 @@ a.pd-host:hover { text-decoration: underline; }
 @media (max-width: 600px) { .jr-row { grid-template-columns: 1fr; } }
 .jr-main .t-where, .jr-main .t-what { margin: 0; padding: 0; white-space: normal; overflow: visible; text-overflow: clip; }
 .jr-row .t-btns > button { height: var(--ctl, 42px); min-height: 0; padding: 0 16px; width: auto; }
+.jr-main .nw { white-space: nowrap; }
+#jr-box .stmt-sub, .door-sub { margin-left: 0; margin-right: 0; }
+#jr-box .stmt-sub { margin-bottom: 12px; }

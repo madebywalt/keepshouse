@@ -30,7 +30,7 @@ const WORDS = {
   ],
   phone: "No smartphone or computer? Call {phone} and we'll help.",
   nophone: "No smartphone or computer? Ask {company} and we'll help.",
-  footer: "From {company} · Questions? Call {phone}. · This code is just for {building}, {unit}. Please keep it private.",
+  footer: "From {company} · Questions? Call {phone} · This code is just for {building}, {unit}. Please keep it private.",
   footerNoPhone: "From {company} · This code is just for {building}, {unit}. Please keep it private.",
 };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ""));
@@ -163,7 +163,7 @@ function noticePage(v, link) {
       c = e + 1;
     }
   }
-  const codeTxt = v.code, cw = width(codeTxt, FONT.b, 24);
+  const codeTxt = v.code, cw = width(codeTxt, FONT.b, 22);
   p.color(INK).text((612 - cw) / 2, qy - 28, codeTxt, "b", 22);
   const sub = v.portal, sw = width(sub, FONT.r, 12);
   p.color(MUTE).text((612 - sw) / 2, qy - 45, sub, "r", 12);

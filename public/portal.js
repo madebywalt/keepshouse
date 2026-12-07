@@ -251,7 +251,8 @@
     $("#jr-box").hidden = !requests.length;
     for (const r of requests) {
       const li = el("li", "trow jr-row"), main = el("div", "jr-main");
-      main.append(el("span", "t-where", r.name || r.email), el("span", "t-what", `${r.name ? r.email + " · " : ""}${street(r.property)} · ${r.unit} · ${day(r.created_at)}`));
+      const what = el("span", "t-what", `${r.name ? r.email + " · " : ""}${street(r.property)} · ${r.unit} · `); what.append(el("span", "nw", day(r.created_at)));
+      main.append(el("span", "t-where", r.name || r.email), what);
       const btns = el("div", "t-btns"), err = el("p", "t-err");
       const ok = el("button", "submit", "Approve"), no = el("button", "t-btn", "Decline"); ok.type = no.type = "button";
       const act = (action, b) => async () => {
