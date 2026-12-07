@@ -59,8 +59,8 @@ export const newBearer = () => randomToken();
 
 // The sign-in code email. Words: CMO.
 export async function sendCode(env, to, code) {
-  const line = `Your code to sign in to ${BRAND.name} in the Keeps House app. It works for ${CODE_MIN} minutes.`;
-  const after = "If you didn't ask for this, you can ignore it. No one can sign in without this code.";
+  const line = `Enter this code in the Keeps House app to sign in to ${BRAND.name}. It works for ${CODE_MIN} minutes.`;
+  const after = "Don't share this code with anyone. If you didn't ask for it, you can ignore this email.";
   const html = `<!doctype html><html><body style="margin:0;background:#ECEAE4;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#12201A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:480px;background:#FBFAF7;border-radius:22px;padding:32px" cellpadding="0" cellspacing="0"><tr><td>
