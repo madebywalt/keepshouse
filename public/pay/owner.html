@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Your buildings</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#EFEDE7">
+  <link rel="icon" href="/pay/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pay/pay.css">
+  <script src="/pay/brand.js"></script>
+</head>
+<body class="owner">
+  <div class="frame">
+    <header class="top">
+      <span class="mark" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg><span data-brand="name">your property manager</span></span>
+      <button class="link" id="out" type="button" hidden>Sign out</button>
+    </header>
+    <main id="app" aria-live="polite">
+      <p class="loading" id="loading">Loading…</p>
+
+      <section id="v-login" class="v-center" hidden>
+        <div class="auth-card">
+          <h1>See your buildings</h1>
+          <p class="lede" id="login-lede">Type the email your property manager has for you. We'll send you a link to sign in.</p>
+          <form id="login-form" novalidate>
+            <label class="field"><span>Email</span>
+              <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>
+            <p class="err" id="login-err" role="alert"></p>
+            <button class="btn" id="login-btn" type="submit">Email me a link</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="v-sent" class="v-center" hidden>
+        <div class="auth-card">
+          <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h18v11H3z"/><path d="m3.5 7 8.5 6.5L20.5 7"/></svg></div>
+          <h1>Check your email</h1>
+          <p class="lede" id="sent-msg"></p>
+          <p class="lede">No email? Check your junk folder.</p>
+          <button class="link center" id="again" type="button">Use a different email</button>
+        </div>
+      </section>
+
+      <section id="v-home" hidden>
+        <div class="greet">
+          <h1 class="hello" id="hello"></h1>
+          <p class="where" id="where"></p>
+        </div>
+        <div id="blds"></div>
+        <p class="fine">Read only. Questions about a building? Ask <span id="ask">your property manager</span>.</p>
+      </section>
+    </main>
+  </div>
+  <script src="/pay/owner.js"></script>
+</body>
+</html>

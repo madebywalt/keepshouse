@@ -521,6 +521,8 @@ dialog.side-dlg::backdrop { background: rgba(9,16,13,.35); }
 .ct-bar .pills { margin: 0; padding: 2px 0; }
 .ct-add { width: auto; padding: 0 18px; }
 @media (max-width: 640px) { .ct-add { display: none; } }
+.ct-note { font-size: 13px; color: var(--ink-2, #5F6662); margin: 4px 0 12px; }
+.ct-note .ut-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .vj-add { font-size: 13px; color: var(--ink-2); }
 .sd-body textarea { border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; background: var(--tile); color: var(--ink); font: inherit; font-size: 15px; }
 .sd-body select { height: 42px; border: 1px solid var(--line-2); border-radius: 12px; padding: 0 12px; background: var(--tile); color: var(--ink); font: inherit; font-size: 15px; }

@@ -7,6 +7,7 @@
 // Secrets (wrangler secret put): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY.
 // Vars: STRIPE_PUBLISHABLE_KEY, PORTAL_HOSTS, MAIL_FROM, MAIL_REPLY_TO, CARD_PAYMENTS ("on"/"off"), CARD_FEE_BPS.
 
+import { ownerApi } from "./owner.js";
 import { alertsFor } from "./alerts.js";
 import { welcomeOpen, welcomeSubmit } from "./onboarding.js";
 import { jobOpen, jobUpdate } from "./vendor.js";
@@ -76,6 +77,7 @@ export async function portalFetch(request, env) {
   if (main && listed.includes(url.hostname) && url.hostname !== main && (request.method === "GET" || request.method === "HEAD")) {
     return Response.redirect(`https://${main}${p}${url.search}`, 301);
   }
+  if (p.startsWith("/oapi/")) return ownerApi(request, env, url);
   if (p.startsWith("/tapi/")) {
     try { return await tenantApi(request, env, url); }
     catch (e) {
@@ -87,6 +89,7 @@ export async function portalFetch(request, env) {
   if (STATIC_OK.test(p)) return secure(await env.ASSETS.fetch(request));
   if (p === "/welcome") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/welcome", url), request)));
   if (p === "/job") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/job", url), request)));
+  if (p === "/owner") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/owner", url), request)));
   if (p === "/join") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/join", url), request)));
   if (p === "/" || p === "/auth" || p === "/index.html") {
     return secure(await env.ASSETS.fetch(new Request(new URL("/pay/", url), request)));

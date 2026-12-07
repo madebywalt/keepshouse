@@ -8,13 +8,13 @@
   const bname = (p) => window.buildingName(p);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
   const TRADES = ["General contractor", "Plumber", "Electrician", "HVAC", "Roofer", "Handyman", "Cleaner", "Painter", "Locksmith", "Pest control", "Landscaping", "Appliance repair"];
-  let data = [], filter = (location.hash.slice(1) && KINDS.some(([k]) => k === location.hash.slice(1))) ? location.hash.slice(1) : "all";
+  let data = [], signin = null, filter = (location.hash.slice(1) && KINDS.some(([k]) => k === location.hash.slice(1))) ? location.hash.slice(1) : "all";
   async function post(path, body) {
     const res = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
     const out = await res.json().catch(() => ({})); if (!res.ok) throw new Error(out.error || "Couldn't save."); return out;
   }
   async function load() {
-    try { data = (await (await fetch("/api/contacts", { credentials: "same-origin", cache: "no-store" })).json()).contacts || []; }
+    try { const out = await (await fetch("/api/contacts", { credentials: "same-origin", cache: "no-store" })).json(); data = out.contacts || []; signin = out.owner_signin || null; }
     catch (e) { $("#sub").textContent = "Couldn't load contacts."; return; }
     render();
   }
@@ -49,6 +49,12 @@
           (() => { const td = el("td"); if (c.phone) { const a = el("a", "ut-main ut-link", fmtPhone(c.phone)); a.href = `tel:${c.phone.replace(/[^\d+]/g, "")}`; td.append(a); } else td.append(el("span", "ut-main", "–")); return td; })(),
           UT.two(k === "vendor" ? String(c.open_jobs || 0) : "", "", "num"));
         table.append(tr);
+      }
+      if (k === "owner" && signin) {
+        const p = el("p", "ct-note"); p.append("Owners with an email can see their buildings, read only, at ");
+        const a = el("a", "ut-link", signin.replace(/^https:\/\//, "")); a.href = signin; a.target = "_blank"; a.rel = "noopener";
+        p.append(a, ". They sign in with an emailed link.");
+        card.append(p);
       }
       list.append(card);
     }

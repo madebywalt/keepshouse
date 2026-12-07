@@ -1,3 +1,4 @@
+import { portalOrigin } from "./portal.js";
 // Keeps House: contacts (a small address book, not a CRM): vendors with their trade, owners, lenders and utilities.
 const fail = (msg, status = 400) => Object.assign(new Error(msg), { public: msg, status });
 const iso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -16,7 +17,9 @@ export async function listContacts(env) {
     env.DB.prepare(`SELECT property, name, owner_id FROM buildings WHERE owner_id IS NOT NULL`)
   ]);
   const open = new Map(jobs.map((j) => [j.contact_id, j.open]));
-  return { contacts: cs.map((c) => ({ ...c, archived: !!c.archived, open_jobs: open.get(c.id) || 0,
+  // Owners with an email sign in here to see their own buildings, read only.
+  const owner_signin = env.PORTAL_HOSTS ? `${portalOrigin(env)}/owner` : null;
+  return { owner_signin, contacts: cs.map((c) => ({ ...c, archived: !!c.archived, open_jobs: open.get(c.id) || 0,
     serves: parse(c.serves),
     buildings: c.kind === "utility" ? parse(c.serves) : blds.filter((b) => b.owner_id === c.id).map((b) => b.name || b.property) })) };
 }

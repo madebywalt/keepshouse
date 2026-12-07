@@ -298,3 +298,33 @@ select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rg
 .jb-add input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .jb-btns { padding-bottom: 14px; }
 #jb-done .wc-check { margin-top: 2px; }
+
+/* ---------- Owner view (/owner) ---------- */
+body.owner .frame { max-width: 960px; }
+.ow-b { margin-bottom: 14px; }
+.ow-b > h2 { font-size: 22px; line-height: 28px; letter-spacing: -.02em; }
+.ow-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 6px; }
+.ow-stat { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--field); min-width: 0; }
+.ow-k { display: block; font-size: 13px; color: var(--ink-2); }
+.ow-v { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ow-stat.warn .ow-v { color: var(--bad); }
+.ow-h { font-size: 15px; font-weight: 600; margin: 22px 0 8px; }
+.ow-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; }
+.ow-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ow-grid { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ow-grid th, .ow-grid td { padding: 8px 10px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
+.ow-grid thead th { border-top: 0; color: var(--ink-2); font-weight: 500; }
+.ow-grid .u { text-align: left; font-weight: 600; position: sticky; left: 0; z-index: 1; background: var(--tile); box-shadow: 1px 0 0 var(--line); }
+.ow-grid thead .u { font-weight: 500; }
+.ow-grid td.none { color: var(--ink-2); opacity: .55; }
+.ow-grid .tot th, .ow-grid .tot td { font-weight: 600; border-top: 1px solid var(--line-2); }
+.ow-units li { justify-content: space-between; }
+.ow-u, .ow-r { display: grid; gap: 2px; min-width: 0; }
+.ow-r { text-align: right; font-variant-numeric: tabular-nums; }
+.ow-owed { color: var(--bad); font-size: 13px; font-weight: 500; }
+.ow-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ow-file .field { margin: 0; }
+.ow-file .btn-line { margin-top: 0; width: auto; padding: 0 18px; }
+.ow-file .err { grid-column: 1 / -1; }
+.ow-file select { font: inherit; font-size: 16px; color: var(--ink); height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--field); min-width: 0; }
+@media (max-width: 480px) { .ow-v { font-size: 20px; } .ow-stat { padding: 10px 10px; } .ow-k { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
