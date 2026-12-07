@@ -3,3 +3,5 @@ Copyright (C) 2026 Keeps House contributors
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3.
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file for details.
+
+src/vendor/qrcode.js is QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Set up your rent account</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#EFEDE7">
+  <link rel="icon" href="/pay/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pay/pay.css">
+  <script src="/pay/brand.js"></script>
+</head>
+<body>
+  <div class="frame">
+    <header class="top">
+      <span class="mark" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg><span data-brand="name">your property manager</span></span>
+    </header>
+    <main id="app" aria-live="polite">
+      <p class="loading" id="loading">Loading…</p>
+
+      <section id="v-code" class="v-center" hidden>
+        <div class="auth-card">
+          <h1>Set up your rent account</h1>
+          <p class="lede">Type the code from the notice under your door.</p>
+          <form id="code-form" novalidate>
+            <label class="field"><span>Code</span>
+              <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required></label>
+            <p class="err" id="code-err" role="alert"></p>
+            <button class="btn" type="submit">Next</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="v-email" class="v-center" hidden>
+        <div class="auth-card">
+          <p class="wc-kicker" id="where"></p>
+          <h1>Set up your rent account</h1>
+          <p class="lede">Type in your email address. We'll send you a link to sign in.</p>
+          <form id="join-form" novalidate>
+            <label class="field"><span>Your name</span>
+              <input id="name" autocomplete="name" placeholder="First and last"></label>
+            <label class="field"><span>Email</span>
+              <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>
+            <p class="err" id="join-err" role="alert"></p>
+            <button class="btn" id="join-btn" type="submit">Email me a link</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="v-sent" class="v-center" hidden>
+        <div class="auth-card">
+          <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h18v11H3z"/><path d="m3.5 7 8.5 6.5L20.5 7"/></svg></div>
+          <h1>Check your email</h1>
+          <p class="lede" id="sent-msg"></p>
+          <p class="lede">No email? Check your junk folder.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/pay/join.js"></script>
+</body>
+</html>

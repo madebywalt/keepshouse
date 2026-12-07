@@ -13,7 +13,7 @@
   async function load() {
     const res = await fetch("/api/portal", { credentials: "same-origin", cache: "no-store" });
     if (!res.ok) { $("#sub").textContent = "Couldn't load the portal."; return; }
-    data = await res.json(); render();
+    data = await res.json(); render(); doorBuildings();
   }
   async function post(path, body) {
     const res = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -219,4 +219,49 @@
   function alertLink(link) { console.log("dev sign-in link", link); }
 
   load();
+
+  // ---------- Door notices: a PDF with a code per unit ----------
+  const doorForm = $("#door"), doorB = $("#door-b");
+  function doorBuildings() {
+    if (!data || doorB.options.length) return;
+    const bs = [...new Set(data.units.map((u) => u.property))].filter((p) => !window.showBuilding || window.showBuilding(p))
+      .sort((a, b) => (window.byPurchase ? window.byPurchase(street(a), street(b)) : a.localeCompare(b)));
+    for (const b of bs) doorB.append(Object.assign(document.createElement("option"), { value: b, textContent: street(b) }));
+  }
+  doorForm.addEventListener("submit", async (e) => {
+    e.preventDefault(); const err = $("#door-err"), go = $("#door-go"); err.textContent = "";
+    if (!doorB.value) { err.textContent = "Pick a building."; return; }
+    go.disabled = true; go.textContent = "Making the PDF…";
+    try {
+      const q = new URLSearchParams({ b: doorB.value }); if ($("#door-all").checked) q.set("all", "1");
+      const res = await fetch(`/api/portal/door-notices?${q}`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) { const o = await res.json().catch(() => ({})); throw new Error(o.error || "Couldn't make the PDF."); }
+      const blob = await res.blob(), name = ((res.headers.get("content-disposition") || "").match(/filename="([^"]+)"/) || [])[1] || "door-notices.pdf";
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+    } catch (x) { err.textContent = x.message; }
+    finally { go.disabled = false; go.textContent = "Download the PDF"; }
+  });
+
+  // ---------- Join requests waiting for staff ----------
+  async function loadJoin() {
+    const res = await fetch("/api/portal/join-requests", { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) return;
+    const { requests } = await res.json(), ul = $("#jr"); ul.textContent = "";
+    $("#jr-box").hidden = !requests.length;
+    for (const r of requests) {
+      const li = el("li", "trow jr-row"), main = el("div", "jr-main");
+      main.append(el("span", "t-where", r.name || r.email), el("span", "t-what", `${r.name ? r.email + " · " : ""}${street(r.property)} · ${r.unit} · ${day(r.created_at)}`));
+      const btns = el("div", "t-btns"), err = el("p", "t-err");
+      const ok = el("button", "submit", "Approve"), no = el("button", "t-btn", "Decline"); ok.type = no.type = "button";
+      const act = (action, b) => async () => {
+        ok.disabled = no.disabled = true; err.textContent = "";
+        try { await post(`/api/portal/join-requests/${r.id}`, { action }); await Promise.all([loadJoin(), load()]); }
+        catch (x) { err.textContent = x.message; ok.disabled = no.disabled = false; }
+      };
+      ok.addEventListener("click", act("approve")); no.addEventListener("click", act("decline"));
+      btns.append(ok, no); li.append(main, btns, err); ul.append(li);
+    }
+  }
+  loadJoin().catch(() => {});
 })();

@@ -16,6 +16,7 @@ import { ledgerFor, addCharge, voidCharge, monthName } from "./ledger.js";
 import { currentStatement } from "./statements.js";
 import { thread, postMessage, docList, docFile } from "./talk.js";
 import { BRAND, foot, callOr } from "./brand.js";
+import { doorNotices, joinRequests, decideJoin, joinOpen, joinSubmit } from "./door.js";
 
 const SESSION_DAYS = 30;
 const LOGIN_MIN = 20;              // a sign-in link from the sign-in page
@@ -86,6 +87,7 @@ export async function portalFetch(request, env) {
   if (STATIC_OK.test(p)) return secure(await env.ASSETS.fetch(request));
   if (p === "/welcome") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/welcome", url), request)));
   if (p === "/job") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/job", url), request)));
+  if (p === "/join") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/join", url), request)));
   if (p === "/" || p === "/auth" || p === "/index.html") {
     return secure(await env.ASSETS.fetch(new Request(new URL("/pay/", url), request)));
   }
@@ -311,6 +313,9 @@ async function tenantApi(request, env, url, preview = null) {
   if (!preview && route === "POST /tapi/welcome/open") return json(await welcomeOpen(env, await body(request, url, env, 200)));
   if (!preview && route === "POST /tapi/welcome/submit") return json(await welcomeSubmit(env, await body(request, url, env, 8000)));
   // The vendor's work order page: the link's token is the only key.
+  // Door notice: the code from the paper under the door is the only key (no account yet).
+  if (!preview && route === "POST /tapi/join/open") return json(await joinOpen(env, await body(request, url, env, 200)));
+  if (!preview && route === "POST /tapi/join") return json(await joinSubmit(env, await body(request, url, env, 600)));
   if (!preview && route === "POST /tapi/job/open") return json(await jobOpen(env, await body(request, url, env, 200)));
   if (!preview && route === "POST /tapi/job/note") return json(await jobUpdate(env, await body(request, url, env, 7_000_000), false));
   if (!preview && route === "POST /tapi/job/done") return json(await jobUpdate(env, await body(request, url, env, 7_000_000), true));
@@ -841,6 +846,10 @@ export async function portalAdmin(request, env, user, url) {
       return json(await addPortalTenant(env, b, user.email, b.send !== false), 201);
     }
     if (route === "GET /api/portal/statement") return statement(env, url);
+    if (route === "GET /api/portal/door-notices") return await doorNotices(env, url, user.email);
+    if (route === "GET /api/portal/join-requests") return json(await joinRequests(env));
+    const jr = url.pathname.match(/^\/api\/portal\/join-requests\/(J-[A-F0-9]{8})$/);
+    if (request.method === "POST" && jr) return json(await decideJoin(env, jr[1], await body(request, url, env), user.email));
     if (route === "GET /api/portal/ledger") {
       return json(await ledgerFor(env, String(url.searchParams.get("property") || ""), String(url.searchParams.get("unit") || "")));
     }
@@ -1025,6 +1034,7 @@ export async function importLeases(request, env) {
   return json(out);
 }
 
+export async function inviteTenant(env, id) { return invite(env, id); }
 async function invite(env, id) {
   const t = await env.DB.prepare(`SELECT * FROM portal_tenants WHERE id = ?`).bind(id).first();
   if (!t) throw fail("No such tenant.", 404);

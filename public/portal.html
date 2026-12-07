@@ -41,8 +41,21 @@
       <p class="sub" id="sub">Loading…</p>
     </header>
     <ul class="setup" id="setup"></ul>
+    <section id="jr-box" hidden>
+      <h2 class="sec">Waiting for your OK</h2>
+      <p class="sub stmt-sub">These tenants used a door notice code with an email that isn't on file for their unit. Approve to send them a sign-in link.</p>
+      <ul class="tlist" id="jr"></ul>
+    </section>
     <nav class="pills" id="pills" aria-label="Filter"></nav>
     <ul class="tlist" id="list" aria-live="polite"></ul>
+    <h2 class="sec">Door notices</h2>
+    <p class="sub stmt-sub">A page for each unit to print and slide under the door, with a code just for that unit. Tenants scan it to set up their rent account. Printing again replaces that unit's old code.</p>
+    <form class="door" id="door" novalidate>
+      <select id="door-b" aria-label="Building"></select>
+      <label class="door-all"><input type="checkbox" id="door-all"> Include tenants who already signed in</label>
+      <button class="submit" type="submit" id="door-go">Download the PDF</button>
+      <p class="t-err" id="door-err" role="alert"></p>
+    </form>
     <h2 class="sec">Online payments</h2>
     <ul class="tlist" id="pays"></ul>
     <p class="empty" id="pays-empty" hidden>No online payments yet.</p>

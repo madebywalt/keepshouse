@@ -610,3 +610,18 @@ a.pd-host:hover { text-decoration: underline; }
 .st-team-add { border-top: 1px solid var(--line); padding-top: 16px; }
 .st-form-h { grid-column: 1 / -1; margin: 0 0 -4px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .st-form .st-note:empty { display: none; }
+
+/* Door notices and join requests (Rent portal). */
+.door { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin-top: 12px; }
+.door select { height: var(--ctl, 42px); border: 1px solid var(--line-2); border-radius: 12px; padding: 0 12px; background: var(--tile); color: var(--ink); font: inherit; font-size: 15px; flex: 1 1 220px; min-width: 0; }
+.door .door-all { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-2); }
+.door .submit { width: auto; padding: 0 18px; }
+.door .t-err:empty { display: none; }
+.door .t-err { flex-basis: 100%; margin: 0; }
+.jr-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 12px 16px; }
+.jr-main { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.jr-row .t-btns { display: flex; gap: 8px; }
+.jr-row .t-btns .submit { width: auto; padding: 0 16px; }
+.jr-row .t-err { grid-column: 1 / -1; margin: 0; }
+.jr-row .t-err:empty { display: none; }
+@media (max-width: 600px) { .jr-row { grid-template-columns: 1fr; } }
