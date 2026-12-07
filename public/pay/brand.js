@@ -7,7 +7,7 @@ window.BRAND = { name: "your property manager", address: "", phone: "" };
     document.querySelectorAll("[data-brand]").forEach(function (el) {
       var k = el.getAttribute("data-brand");
       if (k === "name") el.textContent = b.name;
-      else if (k === "foot") el.textContent = [b.name, b.address].filter(Boolean).join(" \u00b7 ");
+      else if (k === "foot") el.textContent = b.name;   // no street address in page footers (Kennedy, Dec 7)
       else if (k === "phone" && b.phone) { el.textContent = b.phone; el.setAttribute("href", "tel:" + b.phone.replace(/[^0-9+]/g, "")); }
     });
   }
