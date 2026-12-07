@@ -66,6 +66,28 @@
   document.body.classList.add("has-nav");
   if (["/buildings", "/tenants", "/owes", "/contacts", "/tickets", "/portal", "/messages", "/settings", "/alerts"].includes(here)) document.body.classList.add("nav-top");
 
+  // Add-ons: a private add-on laid over this build can list extra pages in /addons/nav.json, as
+  // [{ "href": "/x", "label": "X", "group": "Money", "icon": "opex", "match": ["/x"] }]. Public installs have none.
+  fetch("/addons/nav.json", { credentials: "same-origin" }).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : [])).then((items) => {
+    if (!Array.isArray(items)) return;
+    for (const it of items.slice(0, 8)) {
+      const href = String(it.href || ""), label = String(it.label || "").slice(0, 24), group = String(it.group || "");
+      if (!/^\/[a-z0-9/_-]*$/i.test(href) || !label) continue;
+      const x = [href, label, I[it.icon] ? it.icon : "dash", Array.isArray(it.match) && it.match.length ? it.match.map(String) : [href]];
+      const tmp = document.createElement("div"); tmp.innerHTML = link(x, "side-link");
+      const secs = [...side.querySelectorAll(".side-sec")], sec = secs.find((p) => p.textContent === group);
+      const box = side.querySelector(".side-links");
+      if (sec) { let n = sec.nextElementSibling; while (n && !n.classList.contains("side-sec")) { if (!n.nextElementSibling || n.nextElementSibling.classList.contains("side-sec")) break; n = n.nextElementSibling; } (n || sec).after(tmp.firstChild); }
+      else box.append(tmp.firstChild);
+      const sub = document.querySelector(".subnav");
+      if (sub && cur && cur[0] === group) {
+        const a = document.createElement("a"); a.className = "subnav-a" + (isOn(x) ? " on" : ""); a.href = href; a.dataset.k = x[2]; a.textContent = label;
+        if (isOn(x)) a.setAttribute("aria-current", "page");
+        sub.append(a);
+      }
+    }
+  }).catch(() => {});
+
   // Unread messages: a count on the Messages item.
   fetch("/api/messages", { credentials: "same-origin", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => {
     const n = m ? m.threads.reduce((a, t) => a + (t.unread || 0), 0) : 0;

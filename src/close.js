@@ -7,7 +7,6 @@ import { rentIn } from "./rent.js";
 const fail = (msg, status = 400) => Object.assign(new Error(msg), { public: msg, status });
 const street = (p) => String(p).replace(/\s+-\s+COM$/i, "");
 const lastOfMonth = (ym) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10);
-const real = () => true;
 // Billed to tenants (rent due, fees, credits) is what they owe, not cash; Money in and Money out are cash.
 const BILLED = new Set(["Rent due", "Late fee", "Charge", "Credit", "Last month's rent applied"]);
 // RECEIPTS_FROM (optional, "YYYY-MM"): the first month you collected rent in Keeps House. Months before it may be incomplete, so the close flags them.
@@ -60,7 +59,10 @@ export async function monthClose(env, ym) {
     add({ date: b.month, type: "Bill", building: b.address, name: b.name, category: b.category || "Expenses", memo: [b.usage != null ? `${b.usage} ${b.usage_unit}`.trim() : "", b.notes].filter(Boolean).join(" · "),
       cents: -Math.round(b.amount * 100), id: b.id });
   }
-  for (let i = rows.length - 1; i >= 0; i--) if (rows[i].building && !real(rows[i].building)) rows.splice(i, 1);
+  // Hidden buildings (Buildings > hide, e.g. a test building) stay out of the books.
+  const { results: hid } = await env.DB.prepare(`SELECT property FROM buildings WHERE hidden = 1`).all();
+  const hidden = new Set(hid.map((h) => street(h.property)));
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i].building && hidden.has(street(rows[i].building))) rows.splice(i, 1);
   rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const sum = (f) => rows.filter(f).reduce((a, r) => a + r.cents, 0);
   const totals = {

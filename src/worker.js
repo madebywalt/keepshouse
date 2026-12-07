@@ -7,7 +7,7 @@ import { ISSUES, TRADES, DEFAULT_ASSIGNEE, ISSUE_TRADE, ISSUE_KEYWORDS } from ".
 import { easternDate, balanceRows } from "./rent.js";
 import { portalFetch, portalAdmin, isPortalHost, runAutopay, importLeases, tenantPreview, staffAppConfig } from "./portal.js";
 import { startOnboarding, resendOnboarding, cancelOnboarding } from "./onboarding.js";
-import { syncUnit } from "./names.js";
+import { syncUnit, loadUnitRenames } from "./names.js";
 import { finAll, finWrite, buildingOwner } from "./fin.js";
 import { runLateFees } from "./ledger.js";
 import { listBuildings, saveBuilding, addSpace, removeSpace } from "./buildings.js";
@@ -77,6 +77,7 @@ export default {
   // Autopay: 14:00 UTC on the 1st (9 or 10am Eastern).
   async scheduled(event, env, ctx) {
     await loadBrand(env);
+    await loadUnitRenames(env);
     if (event.cron === "0 14 1 * *") ctx.waitUntil(runAutopay(env));
     // Late fees (lease Section 7): daily, 15:00 UTC (10 or 11am Eastern). Off until LATE_FEES = "on".
     if (event.cron === "0 15 * * *") ctx.waitUntil(runLateFees(env));
@@ -84,6 +85,7 @@ export default {
 
   async fetch(request, env) {
     await loadBrand(env);
+    await loadUnitRenames(env);
     const url = new URL(request.url);
     // Public: the company name, address and phone for the tenant portal and vendor pages.
     if (url.pathname === "/api/brand") return Response.json(BRAND, { headers: { "cache-control": "public, max-age=300" } });
