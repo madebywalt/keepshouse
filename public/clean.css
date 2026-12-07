@@ -655,5 +655,8 @@ a.pd-host:hover { text-decoration: underline; }
 .su-step.done .su-txt b { color: var(--ink-2); font-weight: 500; }
 .su-step.done .su-txt span { display: none; }
 .su-go { width: auto; min-height: 36px; padding: 0 14px; font-size: 14px; }
+.su-next { border: 1px solid var(--ink); }
+:root[data-theme="dark"] .su-next { border-color: var(--mint); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .su-next { border-color: var(--mint); } }
 @media (prefers-reduced-motion: reduce) { .su-bar i { transition: none; } }
 @media (max-width: 520px) { .su { padding: 16px 16px 6px; } .su-step { gap: 10px; } .su-go { padding: 0 12px; min-height: 34px; } }

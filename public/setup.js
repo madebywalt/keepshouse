@@ -37,7 +37,7 @@
       const mark = el("span", "su-mark"); mark.innerHTML = st.done ? tick : ""; mark.setAttribute("aria-hidden", "true");
       const txt = el("div", "su-txt"); txt.append(el("b", null, title), el("span", null, st.count && !st.done ? `${line} ${st.count} set.` : line));
       li.append(mark, txt);
-      if (!st.done) { const a = el("a", "btn su-go", st === next ? "Start" : "Open"); a.href = st.href; li.append(a); }
+      if (!st.done) { const a = el("a", st === next ? "btn su-go su-next" : "btn su-go", st === next ? "Start" : "Open"); a.href = st.href; li.append(a); }
       else li.append(el("span", "sr", "Done"));
       ol.append(li);
     }
