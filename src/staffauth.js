@@ -144,6 +144,7 @@ export async function staffAuthRoutes(request, env, url) {
 
 // Settings > Team, for signed-in staff. Returns a Response, or null.
 export async function teamRoutes(request, env, url, user) {
+  if (url.pathname.startsWith("/api/staff") && user.role === "maintenance") return json({ error: "Your access is repairs only." }, 403);
   if (url.pathname === "/api/staff" && request.method === "GET") {
     const { results } = await env.DB.prepare(`SELECT email, name, role, added_at FROM staff_users WHERE removed_at IS NULL ORDER BY added_at`).all();
     return json({ staff: results, me: user.email || "", mode: signInMode(env) });
@@ -151,9 +152,12 @@ export async function teamRoutes(request, env, url, user) {
   if (url.pathname === "/api/staff" && request.method === "POST") {
     const b = await request.json().catch(() => ({}));
     const email = cleanEmail(b.email), name = String(b.name || "").trim().slice(0, 100);
+    const role = b.role === "maintenance" ? "maintenance" : "staff";
     if (!EMAIL.test(email)) return json({ error: "Check the email address." }, 400);
-    await env.DB.prepare(`INSERT INTO staff_users (email, name, role, added_by, added_at) VALUES (?, ?, 'staff', ?, ?)
-      ON CONFLICT(email) DO UPDATE SET removed_at = NULL, name = excluded.name`).bind(email, name, user.email || "", iso()).run();
+    // Re-adding someone sets their access again; an owner stays an owner.
+    await env.DB.prepare(`INSERT INTO staff_users (email, name, role, added_by, added_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(email) DO UPDATE SET removed_at = NULL, name = excluded.name,
+        role = CASE WHEN staff_users.role = 'owner' THEN 'owner' ELSE excluded.role END`).bind(email, name, role, user.email || "", iso()).run();
     return json({ ok: true });
   }
   if (url.pathname === "/api/staff/remove" && request.method === "POST") {

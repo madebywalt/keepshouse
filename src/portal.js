@@ -414,6 +414,15 @@ async function tenantApi(request, env, url, preview = null) {
     return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
 
+  // The app's start-up call: who runs this portal and what it offers. Answers signed in or not (the sign-in screen
+  // shows the company name); signed_in tells the app whether its token still works.
+  if (route === "GET /tapi/app/config") {
+    const who = await currentTenant(request, env);
+    return json({ ...appCommon(env), role: "tenant", signed_in: !!who,
+      me: who ? { name: who.name, email: who.email, building: street(who.property), unit: who.unit } : null,
+      features: { pay: stripeReady(env), cards: stripeReady(env) && cardsOn(env), autopay: stripeReady(env), repairs: true, messages: true, documents: true, alerts: true } });
+  }
+
   const t = preview || await currentTenant(request, env);
   if (!t) return json({ error: "signed out" }, 401);
 
@@ -871,6 +880,21 @@ export async function runAutopay(env) {
 }
 
 // ---------- Admin (app.example.com, behind Access) ----------
+// ---------- The iPhone app's start-up config ----------
+// api: bump when the app API changes in a way an older app must know about. logo: none yet (company logos aren't a setting).
+const appCommon = (env) => ({ api: 1, company: { name: BRAND.name, address: BRAND.address, phone: BRAND.phone, email: BRAND.email, logo: null },
+  portal: portalOrigin(env), code_minutes: 10 });
+// GET /api/app/config, for signed-in staff.
+export function staffAppConfig(env, user, accountRole) {
+  const portal = !!String(env.PORTAL_HOSTS || "").trim();
+  return { ...appCommon(env), role: user.role || "owner", signed_in: true, me: { email: user.email || "" },
+    account_role: accountRole,
+    features: user.role === "maintenance"
+      ? { rent_portal: false, pay: false, cards: false, late_fees: false, email: !!env.RESEND_API_KEY, tickets: true, payments: false, tenants: false }
+      : { rent_portal: portal, pay: portal && stripeReady(env), cards: portal && stripeReady(env) && cardsOn(env),
+          late_fees: String(env.LATE_FEES || "off") === "on", email: !!env.RESEND_API_KEY, tickets: true, payments: true, tenants: true } };
+}
+
 export async function portalAdmin(request, env, user, url) {
   const route = `${request.method} ${url.pathname}`;
   try {

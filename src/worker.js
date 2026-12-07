@@ -5,7 +5,7 @@
 
 import { ISSUES, TRADES, DEFAULT_ASSIGNEE, ISSUE_TRADE, ISSUE_KEYWORDS } from "./catalog.js";
 import { easternDate, balanceRows } from "./rent.js";
-import { portalFetch, portalAdmin, isPortalHost, runAutopay, importLeases, tenantPreview } from "./portal.js";
+import { portalFetch, portalAdmin, isPortalHost, runAutopay, importLeases, tenantPreview, staffAppConfig } from "./portal.js";
 import { startOnboarding, resendOnboarding, cancelOnboarding } from "./onboarding.js";
 import { syncUnit } from "./names.js";
 import { finAll, finWrite, buildingOwner } from "./fin.js";
@@ -104,7 +104,12 @@ export default {
       if (r) return r;
     }
     if (!url.pathname.startsWith("/api/")) {
-      if (emailMode && !openPath(url.pathname) && !(await staffSession(request, env))) return Response.redirect(`${url.origin}/signin`, 302);
+      if (emailMode && !openPath(url.pathname)) {
+        const who = await staffSession(request, env);
+        if (!who) return Response.redirect(`${url.origin}/signin`, 302);
+        // Repairs-only people land on the tickets pages; every other page sends them there.
+        if (who.role === "maintenance" && !/^\/(tickets|ticket|report)(\.html)?$/.test(url.pathname)) return Response.redirect(`${url.origin}/tickets`, 302);
+      }
       return noIndex(await env.ASSETS.fetch(request));
     }
 
@@ -114,6 +119,9 @@ export default {
       else user = await authorize(request, env);
     }
     catch (err) { return json({ error: err.message || "unauthorized" }, err.status || 401); }
+    // Maintenance (repairs only): tickets, their photos and the lists a ticket needs. Everything else is refused here,
+    // before any route runs, so a new route is closed to maintenance until it's added to this list.
+    if (user.role === "maintenance" && !maintenanceMay(request.method, url.pathname)) return json({ error: "Your access is repairs only." }, 403);
     const team = await teamRoutes(request, env, url, user);
     if (team) return team;
 
@@ -191,6 +199,8 @@ export default {
     }
     if (route === "GET /api/building/owner") return json(await buildingOwner(env, String(url.searchParams.get("b") || "").trim()));
     if (route === "GET /api/settings/account") return json({ account_role: await accountRole(env) });
+    // The iPhone app's start-up call: company, this person's role, which features are on.
+    if (route === "GET /api/app/config") return json(staffAppConfig(env, user, await accountRole(env)));
     if (route === "GET /api/settings/company") return json({ ...BRAND });
     if (route === "POST /api/settings/company") {
       const [b, bad] = await readPost(request, url, 2000);
@@ -325,6 +335,14 @@ export default {
     return json({ error: "not found" }, 404);
   }
 };
+
+// ---------- Maintenance role ----------
+const MAINT_GET = new Set(["/api/work-orders", "/api/catalog", "/api/units", "/api/app/config", "/api/settings/company"]);
+function maintenanceMay(method, p) {
+  if (method === "GET") return MAINT_GET.has(p) || /^\/api\/photos\/[A-Za-z0-9-]{8,64}$/.test(p);
+  if (method === "POST") return p === "/api/tickets" || p === "/api/suggest" || /^\/api\/tickets\/[A-Za-z0-9-]{1,40}\/(done|reopen|priority|notes|edit)$/.test(p);
+  return false;
+}
 
 // ---------- Shared checks for posts from Keeps House's own pages ----------
 async function readPost(request, url, maxBytes) {

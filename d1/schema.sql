@@ -466,7 +466,7 @@ END;
 CREATE TABLE IF NOT EXISTS staff_users (
   email TEXT PRIMARY KEY,
   name TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'staff' CHECK (role IN ('owner', 'staff')),
+  role TEXT NOT NULL DEFAULT 'staff' CHECK (role IN ('owner', 'staff', 'maintenance')),
   added_by TEXT NOT NULL DEFAULT '',
   added_at TEXT NOT NULL,
   removed_at TEXT

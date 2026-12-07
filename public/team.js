@@ -19,7 +19,7 @@
     list.textContent = "";
     for (const p of d.staff) {
       const li = el("li", "tp-li"); const main = el("span", "tp-main");
-      main.append(el("span", null, p.name || p.email), el("span", "tp-sub", `${p.name ? p.email + " · " : ""}${p.role === "owner" ? "Owner" : "Team"}`));
+      main.append(el("span", null, p.name || p.email), el("span", "tp-sub", `${p.name ? p.email + " · " : ""}${p.role === "owner" ? "Owner" : p.role === "maintenance" ? "Repairs only" : "Team"}`));
       li.append(main);
       if (p.email !== d.me) {
         const b = el("button", "btn btn-quiet", "Remove"); b.type = "button";
@@ -31,8 +31,8 @@
   }
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); msg.textContent = "";
-    const email = document.getElementById("st-team-email"), name = document.getElementById("st-team-name");
-    try { await post("/api/staff", { email: email.value, name: name.value }); email.value = ""; name.value = ""; msg.textContent = "Added. They can sign in at this address with their email."; await load(); }
+    const email = document.getElementById("st-team-email"), name = document.getElementById("st-team-name"), role = document.getElementById("st-team-role");
+    try { await post("/api/staff", { email: email.value, name: name.value, role: role ? role.value : "staff" }); email.value = ""; name.value = ""; if (role) role.value = "staff"; msg.textContent = "Added. They can sign in at this address with their email."; await load(); }
     catch (err) { msg.textContent = err.message; }
   });
   load().catch(() => {});
