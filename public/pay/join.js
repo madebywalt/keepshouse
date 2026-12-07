@@ -31,7 +31,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter your email address."; $("#email").focus(); return; }
     const btn = $("#join-btn"); btn.disabled = true; btn.textContent = "Sending…";
     try {
-      await api("/tapi/join", { code, email, name: $("#name").value.trim() });
+      await api("/tapi/join", { code, email });
       const who = (info && info.company) || "your property manager";
       $("#sent-msg").textContent = `If ${email} matches what ${who} has on file, a sign-in link is on its way now. If not, ${who} will check and email you a link soon.`;
       show("v-sent");
