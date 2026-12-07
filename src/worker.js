@@ -21,6 +21,7 @@ import { unitOne, saveFacts, householdFor, saveHousehold, rentGrid } from "./uni
 import { listAlerts, addAlert, removeAlert } from "./alerts.js";
 import { roster, formerBalances, formerPayment, moveIn, moveOut, setMoveOut, previewLetter, sendLetter, saveTemplate, archiveTemplate, changeRent } from "./moves.js";
 import { loadBrand, saveCompany, BRAND } from "./brand.js";
+import { setupState, setSetupHidden } from "./setup.js";
 import { signInMode, staffSession, staffAuthRoutes, teamRoutes, openPath } from "./staffauth.js";
 
 // Tidy-up uses Claude when ANTHROPIC_API_KEY is set (wrangler secret), else Cloudflare Workers AI.
@@ -203,6 +204,14 @@ export default {
     if (route === "GET /api/settings/account") return json({ account_role: await accountRole(env) });
     // The iPhone app's start-up call: company, this person's role, which features are on.
     if (route === "GET /api/app/config") return json(staffAppConfig(env, user, await accountRole(env)));
+    // Getting set up: the Dashboard checklist (admins only can hide or show it).
+    if (route === "GET /api/setup") return json(await setupState(env, user, emailMode));
+    if (route === "POST /api/setup/hide") {
+      const [b, bad] = await readPost(request, url, 200);
+      if (bad) return bad;
+      if (user.role && user.role !== "owner") return json({ error: "Only an admin can change this." }, 403);
+      return json(await setSetupHidden(env, b.hidden !== false, user.email));
+    }
     if (route === "GET /api/settings/company") return json({ ...BRAND });
     if (route === "POST /api/settings/company") {
       const [b, bad] = await readPost(request, url, 2000);

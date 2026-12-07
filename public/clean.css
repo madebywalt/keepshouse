@@ -632,3 +632,28 @@ a.pd-host:hover { text-decoration: underline; }
 .jr-main .nw { white-space: nowrap; }
 #jr-box .stmt-sub, .door-sub { margin-left: 0; margin-right: 0; }
 #jr-box .stmt-sub { margin-bottom: 12px; }
+
+/* ---------- Get set up (Dashboard checklist) ---------- */
+.su { padding: 20px 20px 8px; margin: 4px 0 16px; }
+.su-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.su-h { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin: 0; }
+.su-sub { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
+.su-hide { font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0; padding: 8px 4px; cursor: pointer; min-height: 40px; }
+.su-hide:hover { color: var(--ink); }
+.su-bar { height: 6px; border-radius: 999px; background: var(--tile-2); margin: 14px 0 6px; overflow: hidden; }
+.su-bar i { display: block; height: 100%; border-radius: inherit; background: var(--in); transition: width .4s ease; }
+.su-list { list-style: none; margin: 0; padding: 0; }
+.su-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.su-step:first-child { border-top: 0; }
+.su-mark { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; box-sizing: border-box; }
+.su-step.next .su-mark { border-color: var(--ink); }
+.su-step.done .su-mark { background: var(--c-in-bg); border-color: transparent; }
+.su-mark svg { width: 14px; height: 14px; fill: none; stroke: var(--in); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.su-txt { display: grid; gap: 2px; min-width: 0; text-align: left; justify-items: start; }
+.su-txt b { font-weight: 600; font-size: 15px; }
+.su-txt span { color: var(--ink-2); font-size: 14px; }
+.su-step.done .su-txt b { color: var(--ink-2); font-weight: 500; }
+.su-step.done .su-txt span { display: none; }
+.su-go { width: auto; min-height: 36px; padding: 0 14px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .su-bar i { transition: none; } }
+@media (max-width: 520px) { .su { padding: 16px 16px 6px; } .su-step { gap: 10px; } .su-go { padding: 0 12px; min-height: 34px; } }
