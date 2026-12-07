@@ -379,6 +379,8 @@ async function tenantApi(request, env, url, preview = null) {
     const b = await body(request, url, env, 400, true);
     const email = String(b.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw fail("Enter your email address.");
+    // Checked before the lookup, so the answer never depends on whether the email is on file.
+    if (!env.RESEND_API_KEY && env.PORTAL_DEV !== "1") throw fail("Email isn't set up yet.", 503);
     const t = await env.DB.prepare(`SELECT id, email FROM portal_tenants WHERE email = ? AND active = 1`).bind(email).first();
     console.log("app login", t ? `match ${t.id}` : "no match", url.hostname);
     let dev = null;

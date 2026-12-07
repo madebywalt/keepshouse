@@ -61,6 +61,7 @@ export async function staffAuthRoutes(request, env, url) {
     const b = await request.json().catch(() => ({}));
     const email = cleanEmail(b.email);
     if (!EMAIL.test(email)) return json({ error: "Check the email address." }, 400);
+    if (!env.RESEND_API_KEY && env.PORTAL_DEV !== "1") return json({ error: "Email isn't set up yet." }, 503);
     const u = await env.DB.prepare(`SELECT email FROM staff_users WHERE email = ? AND removed_at IS NULL`).bind(email).first();
     if (u) {
       const recent = await env.DB.prepare(`SELECT COUNT(*) AS n FROM staff_links WHERE email = ? AND created_at > ?`).bind(email, iso(Date.now() - 3600e3)).first();
@@ -71,8 +72,10 @@ export async function staffAuthRoutes(request, env, url) {
         const link = `${url.origin}/auth/link?t=${tok}`;
         const line = `Here's your link to sign in to ${BRAND.name} on Keeps House. It works for ${LINK_MIN} minutes and only once.`;
         const after = ["If you didn't ask for this, you can ignore it. No one can sign in without this email."];
-        await sendEmail(env, { to: email, subject: "Your Keeps House sign-in link",
-          text: `${line}\n\nSign in: ${link}\n\n${after[0]}`, html: emailHtml([line], "Sign in", link, after) });
+        try {
+          await sendEmail(env, { to: email, subject: "Your Keeps House sign-in link",
+            text: `${line}\n\nSign in: ${link}\n\n${after[0]}`, html: emailHtml([line], "Sign in", link, after) });
+        } catch (e) { console.log("staff link email", e.message); return json({ error: "Couldn't send the email. Try again in a minute." }, 502); }
       }
     }
     // The same answer whether or not the address is on the team, so the form can't be used to find staff emails.
@@ -112,11 +115,16 @@ export async function staffAuthRoutes(request, env, url) {
     const b = await appJson(request); if (!b) return json({ error: "send JSON" }, 415);
     const email = cleanEmail(b.email);
     if (!EMAIL.test(email)) return json({ error: "Check the email address." }, 400);
+    // Checked before the lookup, so the answer never depends on whether the email is on the team.
+    if (!env.RESEND_API_KEY && env.PORTAL_DEV !== "1") return json({ error: "Email isn't set up yet." }, 503);
     const u = await env.DB.prepare(`SELECT email FROM staff_users WHERE email = ? AND removed_at IS NULL`).bind(email).first();
     let dev = null;
     if (u) {
       const code = await newCode(env, `staff:${email}`, LINKS_PER_HOUR, 60);
-      if (code) { const r = await sendCode(env, email, code); if (r.dev) dev = code; }
+      if (code) {
+        try { const r = await sendCode(env, email, code); if (r.dev) dev = code; }
+        catch (e) { console.log("app code email", e.message); return json({ error: "Couldn't send the email. Try again in a minute." }, 502); }
+      }
     }
     return json({ ok: true, ...(dev ? { dev_code: dev } : {}) });
   }
