@@ -32,7 +32,7 @@ export const TRADES = [
 ];
 
 // Who a new ticket goes to unless the reporter says it needs a vendor.
-export const DEFAULT_ASSIGNEE = { assignee: "Office", vendor: BRAND.name };
+export const DEFAULT_ASSIGNEE = { assignee: "Office", get vendor() { return BRAND.name; } };
 
 // Each issue's vendor trade. The AI picks the issue; the trade follows from it, so the pair is always consistent.
 export const ISSUE_TRADE = {

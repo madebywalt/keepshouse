@@ -142,7 +142,7 @@ export async function sendEmail(env, { to, subject, text, html }) {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({ from: env.MAIL_FROM || `${BRAND.name} <rent@example.com>`, to: Array.isArray(to) ? to : [to], subject, text, html,
-      ...(env.MAIL_REPLY_TO ? { reply_to: env.MAIL_REPLY_TO } : {}) })
+      ...((BRAND.email || env.MAIL_REPLY_TO) ? { reply_to: BRAND.email || env.MAIL_REPLY_TO } : {}) })
   });
   if (!res.ok) { console.log("resend", res.status, await res.text()); throw fail("Couldn't send the email. Try again in a minute.", 502); }
   return { sent: true };
@@ -411,8 +411,8 @@ async function tenantApi(request, env, url, preview = null) {
     const id = `D-${now.toISOString().slice(2, 10).replace(/-/g, "")}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
     const stmts = [env.DB.prepare(
       `INSERT INTO work_orders (id, property, unit, category, summary, priority, status, vendor, opened_at, is_open, is_sample, source, reported_by, assignee)
-       VALUES (?, ?, ?, '', ?, 'Normal', 'Assigned', '${BRAND.name}', ?, 1, 0, 'portal', ?, 'Office')`
-    ).bind(id, t.property, t.unit, summary + (b.entry_ok ? " — Entry OK if not home" : ""), now.toISOString().replace(/\.\d{3}Z$/, "Z"), `tenant:${t.email}`)];
+       VALUES (?, ?, ?, '', ?, 'Normal', 'Assigned', ?, ?, 1, 0, 'portal', ?, 'Office')`
+    ).bind(id, t.property, t.unit, summary + (b.entry_ok ? " — Entry OK if not home" : ""), BRAND.name, now.toISOString().replace(/\.\d{3}Z$/, "Z"), `tenant:${t.email}`)];
     for (const ph of photos) stmts.push(env.DB.prepare(`INSERT INTO photos (id, work_order_id, mime, data) VALUES (?, ?, ?, ?)`).bind(crypto.randomUUID(), id, ph.mime, ph.bytes));
     await env.DB.batch(stmts);
     const tn = await env.DB.prepare(`SELECT num FROM work_orders WHERE id = ?`).bind(id).first();

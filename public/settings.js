@@ -122,7 +122,7 @@
 // Sections across the top: General, Money, Communication, Hosting. The page shows one at a time (remembered in the address).
 (() => {
   const nav = document.getElementById("st-tabs"); if (!nav) return;
-  const TABS = [["general", "General", ["Appearance", "How you use Keeps House", "Account", "Team", "Buildings shown", "Office TV"]],
+  const TABS = [["general", "General", ["Company", "Appearance", "How you use Keeps House", "Account", "Team", "Buildings shown", "Office TV"]],
     ["money", "Money", ["Stripe", "Monthly close"]], ["comms", "Communication", ["Email templates"]], ["hosting", "Hosting", ["Hosting", "Tenant portal address"]]];
   const cards = [...document.querySelectorAll("main section.st-card")];
   const tabOf = (c) => { const t = (c.querySelector(".tp-t") || {}).textContent || ""; return (TABS.find(([, , xs]) => xs.includes(t)) || TABS[0])[0]; };
@@ -178,4 +178,23 @@
     if (!o.ready && o.domains.length) box.append(el("p", "pd-help", "Connecting your own address switches on with Keeps House hosting."));
   }
   api("/api/settings/portal-domains").then(render).catch(() => { box.append(el("p", "st-note", "Couldn't load the portal address.")); });
+})();
+
+// Company: name, mailing address, phone and reply-to email shown to tenants and vendors.
+(() => {
+  const f = document.getElementById("st-co-form");
+  if (!f) return;
+  const F = ["name", "address", "phone", "email"], el = (k) => document.getElementById("st-co-" + k), msg = document.getElementById("st-co-msg");
+  fetch("/api/settings/company", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()).then((o) => F.forEach((k) => { el(k).value = o[k] || ""; })).catch(() => {});
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!el("name").value.trim()) { msg.textContent = "Enter your company name."; el("name").focus(); return; }
+    const btn = f.querySelector("button"); btn.disabled = true; msg.textContent = "Saving...";
+    try {
+      const r = await fetch("/api/settings/company", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(F.map((k) => [k, el(k).value]))) });
+      const o = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(o.error || "Couldn't save.");
+      F.forEach((k) => { el(k).value = o[k] || ""; }); msg.textContent = "Saved. New emails use these details.";
+    } catch (err) { msg.textContent = err.message; } finally { btn.disabled = false; }
+  });
 })();

@@ -597,3 +597,12 @@ a.pd-host:hover { text-decoration: underline; }
 .kh-mark { display: inline-flex; align-items: baseline; font: 800 22px/1 "KH Bricolage", system-ui, sans-serif; letter-spacing: -0.05em; color: var(--ink); }
 .kh-mark svg { width: .36em; height: .36em; margin-left: .18em; flex: none; overflow: visible; }
 .kh-mark path { fill: #1F7A4D; stroke: #1F7A4D; stroke-width: 2; stroke-linejoin: round; }
+
+/* Settings forms (Company, Team): labels above inputs, two columns on wide screens. */
+.st-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; align-items: end; }
+.st-form .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.st-form .field > span { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.st-form .field input { height: var(--ctl, 42px); border: 1px solid var(--line-2); border-radius: 12px; padding: 0 12px; background: var(--tile); color: var(--ink); font: inherit; font-size: 15px; width: 100%; box-sizing: border-box; min-width: 0; }
+.st-form .btn { justify-self: start; }
+.st-form .st-note { grid-column: 1 / -1; margin: 0; min-height: 1.2em; }
+@media (max-width: 600px) { .st-form { grid-template-columns: 1fr; } }

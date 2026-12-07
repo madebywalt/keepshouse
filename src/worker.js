@@ -20,7 +20,7 @@ import { thread, postMessage, inbox, docList, addDoc, docFile, removeDoc } from 
 import { unitOne, saveFacts, householdFor, saveHousehold, rentGrid } from "./units.js";
 import { listAlerts, addAlert, removeAlert } from "./alerts.js";
 import { roster, formerBalances, formerPayment, moveIn, moveOut, setMoveOut, previewLetter, sendLetter, saveTemplate, archiveTemplate, changeRent } from "./moves.js";
-import { setBrand, BRAND } from "./brand.js";
+import { loadBrand, saveCompany, BRAND } from "./brand.js";
 import { signInMode, staffSession, staffAuthRoutes, teamRoutes, openPath } from "./staffauth.js";
 
 // Tidy-up uses Claude when ANTHROPIC_API_KEY is set (wrangler secret), else Cloudflare Workers AI.
@@ -76,14 +76,14 @@ const MAX_BODY_BYTES = 7_000_000;
 export default {
   // Autopay: 14:00 UTC on the 1st (9 or 10am Eastern).
   async scheduled(event, env, ctx) {
-    setBrand(env);
+    await loadBrand(env);
     if (event.cron === "0 14 1 * *") ctx.waitUntil(runAutopay(env));
     // Late fees (lease Section 7): daily, 15:00 UTC (10 or 11am Eastern). Off until LATE_FEES = "on".
     if (event.cron === "0 15 * * *") ctx.waitUntil(runLateFees(env));
   },
 
   async fetch(request, env) {
-    setBrand(env);
+    await loadBrand(env);
     const url = new URL(request.url);
     // Public: the company name, address and phone for the tenant portal and vendor pages.
     if (url.pathname === "/api/brand") return Response.json(BRAND, { headers: { "cache-control": "public, max-age=300" } });
@@ -191,6 +191,12 @@ export default {
     }
     if (route === "GET /api/building/owner") return json(await buildingOwner(env, String(url.searchParams.get("b") || "").trim()));
     if (route === "GET /api/settings/account") return json({ account_role: await accountRole(env) });
+    if (route === "GET /api/settings/company") return json({ ...BRAND });
+    if (route === "POST /api/settings/company") {
+      const [b, bad] = await readPost(request, url, 2000);
+      if (bad) return bad;
+      try { return json(await saveCompany(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
     if (route === "GET /api/settings/hosting") return json(await hostingInfo(env, url));
     if (route === "GET /api/settings/portal-domains") return json(await listDomains(env));
     const PD = { "POST /api/settings/portal-domains/add": addDomain, "POST /api/settings/portal-domains/check": checkDomain, "POST /api/settings/portal-domains/remove": removeDomain };

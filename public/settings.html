@@ -52,6 +52,18 @@
         <p class="st-note">Auto follows your phone or computer. Saved on this device.</p>
       </div>
     </section>
+    <section class="card tp-card st-card" id="st-company">
+      <div class="tp-h"><h2 class="tp-t">Company</h2></div>
+      <p class="st-note st-pad">Shown to tenants and vendors: in emails, the rent portal, statements and work orders.</p>
+      <form class="tp-body st-form" id="st-co-form" novalidate>
+        <label class="field"><span>Company name</span><input id="st-co-name" autocomplete="organization" maxlength="80" required></label>
+        <label class="field"><span>Mailing address</span><input id="st-co-address" autocomplete="street-address" maxlength="160" placeholder="123 Main St, City, ST 00000"></label>
+        <label class="field"><span>Phone</span><input id="st-co-phone" type="tel" autocomplete="tel" maxlength="30"></label>
+        <label class="field"><span>Reply-to email</span><input id="st-co-email" type="email" autocomplete="email" maxlength="200" placeholder="Where tenant replies go"></label>
+        <button class="btn btn-fill" type="submit">Save</button>
+        <p class="st-note" id="st-co-msg" aria-live="polite"></p>
+      </form>
+    </section>
     <section class="card tp-card st-card" id="st-role">
       <div class="tp-h"><h2 class="tp-t">How you use Keeps House</h2></div>
       <div class="tp-body">
@@ -115,7 +127,7 @@
       <div class="tp-h"><h2 class="tp-t">Team</h2></div>
       <p class="st-note st-pad">Everyone here can sign in with a link sent to their email.</p>
       <ul class="tp-list" id="st-team"></ul>
-      <form class="tp-body st-team-add" id="st-team-add" novalidate>
+      <form class="tp-body st-form st-team-add" id="st-team-add" novalidate>
         <label class="field"><span>Name</span><input id="st-team-name" autocomplete="off"></label>
         <label class="field"><span>Email</span><input id="st-team-email" type="email" autocomplete="off" required></label>
         <button class="btn" type="submit">Add to team</button>
