@@ -9,7 +9,7 @@ Property software for 5 to 200 units: rent, tenants, repairs and books in one pl
 
 Website: https://keepshouse.com
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/swampkittenstudio/keepshouse)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/madebywalt/keepshouse)
 
 The button copies this code to your GitHub account and deploys it to your Cloudflare account. Then follow the steps below to add your database, Stripe and email.
 
