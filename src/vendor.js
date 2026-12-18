@@ -21,6 +21,30 @@ export async function getSetting(env, key) {
   const r = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = ?`).bind(key).first();
   return r ? r.value : "";
 }
+// ---------- Late fees (set in Settings > Money, not in code) ----------
+// Rule: on, grace_days (rent is late after the end of this day of the month), first {type: pct|flat, value},
+// daily_cents (each later day it stays unpaid; 0 = none), cap {type: pct|flat|none, value}, from "YYYY-MM".
+// Until it's saved, the install's config decides (LATE_FEES, LATE_FEES_FROM) with these starting numbers.
+export const LATE_DEFAULT = { on: false, grace_days: 5, first: { type: "pct", value: 10 }, daily_cents: 1000, cap: { type: "pct", value: 20 }, from: "" };
+export async function lateFeeRule(env) {
+  let saved = null; try { saved = JSON.parse((await getSetting(env, "late_fees")) || "null"); } catch (e) {}
+  if (saved && typeof saved === "object") return { ...LATE_DEFAULT, ...saved, saved: true };
+  return { ...LATE_DEFAULT, on: String(env.LATE_FEES || "off") === "on", from: /^\d{4}-\d{2}$/.test(env.LATE_FEES_FROM || "") ? env.LATE_FEES_FROM : "", saved: false };
+}
+export async function saveLateFees(env, b, by) {
+  const n = (v, lo, hi) => { const x = Number(v); if (!Number.isFinite(x) || x < lo || x > hi) throw fail("Check the late fee numbers."); return x; };
+  const rule = {
+    on: !!b.on, grace_days: Math.round(n(b.grace_days, 0, 27)),
+    first: { type: b.first?.type === "flat" ? "flat" : "pct", value: n(b.first?.value ?? 0, 0, b.first?.type === "flat" ? 100000 : 100) },
+    daily_cents: Math.round(n(b.daily_cents ?? 0, 0, 100000)),
+    cap: { type: ["pct", "flat", "none"].includes(b.cap?.type) ? b.cap.type : "none", value: n(b.cap?.value ?? 0, 0, b.cap?.type === "flat" ? 1000000 : 100) },
+    from: /^\d{4}-\d{2}$/.test(b.from || "") ? b.from : ""
+  };
+  if (rule.on && !rule.from) throw fail("Pick the first rent month that can have a late fee.");
+  await env.DB.prepare(`INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('late_fees', ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind(JSON.stringify(rule), by).run();
+  return lateFeeRule(env);
+}
 export async function vendorSettings(env) { return { default_vendor_email: await getSetting(env, "default_vendor_email") }; }
 // How this Keeps House is used: "owner" (owns the buildings, sees loans), "manager" (manages for owners; no loans), or "both".
 export const ROLES = ["owner", "manager", "both"];
@@ -160,18 +184,30 @@ export async function jobUpdate(env, b, done) {
 
 // ---------- Hosting and Stripe, for Settings (no secrets: only whether each is set) ----------
 export const PLANS = ["self", "hosted"];
+// Hosted price (keepshouse.com pricing): $29 a month for up to 20 units, then $1 a month for each unit after that.
+// On when the install's config sets HOSTING_PRICING = "standard".
+async function standardPrice(env, plan) {
+  if (plan !== "hosted" || String(env.HOSTING_PRICING || "") !== "standard") return null;
+  const r = await env.DB.prepare(`SELECT COUNT(*) AS n FROM units`).first().catch(() => null);
+  const n = r ? r.n : 0, cents = 2900 + Math.max(0, n - 20) * 100;
+  // A discount code on this install (HOSTING_DISCOUNT = {"code","percent","until"}), e.g. a free first year.
+  let discount = null; try { discount = env.HOSTING_DISCOUNT ? JSON.parse(env.HOSTING_DISCOUNT) : null; } catch (e) {}
+  try { const own = await getSetting(env, "hosting_discount"); if (own) discount = JSON.parse(own); } catch (e) {}
+  return { monthly_cents: cents, yearly_cents: cents * 10, units: n, discount };
+}
 export async function hostingInfo(env, url) {
-  const plan = await getSetting(env, "hosting_plan");
+  // The hosting script writes HOSTING_PLAN (and HOSTING_PRICE for paying customers) into the install's config; Settings only shows it.
+  const plan = String(env.HOSTING_PLAN || "") || await getSetting(env, "hosting_plan");
   const portal = String(env.PORTAL_HOSTS || "").split(",")[0].trim();
   const pk = String(env.STRIPE_PUBLISHABLE_KEY || "");
   return {
-    plan: PLANS.includes(plan) ? plan : "self",
+    plan: PLANS.includes(plan) ? plan : "self", cycle: (await getSetting(env, "billing_cycle")) === "yearly" ? "yearly" : "monthly", price: env.HOSTING_PRICE ? String(env.HOSTING_PRICE) : await standardPrice(env, plan),
     hosting: { provider: "Cloudflare", worker: env.WORKER_NAME || "keepshouse", database: env.DB_NAME || "keepshouse", app_host: url.hostname, portal_host: portal || null,
       sign_in: env.ACCESS_TEAM_DOMAIN ? "Cloudflare Access" : "Not set up", access_team: env.ACCESS_TEAM_DOMAIN || null,
       email: env.RESEND_API_KEY ? "Resend" : "Not set up", mail_from: env.MAIL_FROM || null, ai: !!env.AI },
     stripe: { connected: !!env.STRIPE_SECRET_KEY && !!pk, mode: pk.startsWith("pk_test_") ? "test" : pk.startsWith("pk_live_") ? "live" : null,
       webhook: !!env.STRIPE_WEBHOOK_SECRET, bank: !!env.STRIPE_PMC_BANK, cards: String(env.CARD_PAYMENTS || "off") === "on",
-      card_fee_pct: env.CARD_FEE_BPS ? Number(env.CARD_FEE_BPS) / 100 : null, late_fees: String(env.LATE_FEES || "off") === "on",
+      card_fee_pct: env.CARD_FEE_BPS ? Number(env.CARD_FEE_BPS) / 100 : null, late_fees: (await lateFeeRule(env)).on,
       webhook_url: portal ? `https://${portal}/stripe/webhook` : null }
   };
 }
@@ -181,4 +217,41 @@ export async function saveHostingPlan(env, b, by) {
   await env.DB.prepare(`INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('hosting_plan', ?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind(plan, by, iso()).run();
   return { plan };
+}
+
+// Each staff member's own details (name, what to call them, phone, title), keyed by sign-in email.
+export async function staffMe(env, email) {
+  const r = await env.DB.prepare(`SELECT value, updated_at FROM app_settings WHERE key = ?`).bind("me:" + String(email).toLowerCase()).first();
+  let v = {}; try { v = r ? JSON.parse(r.value) : {}; } catch (e) {}
+  return { email, full_name: v.full_name || "", preferred_name: v.preferred_name || "", phone: v.phone || "", title: v.title || "", updated_at: r ? r.updated_at : null };
+}
+export async function saveStaffMe(env, email, b) {
+  const t = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const v = { full_name: t(b.full_name, 120), preferred_name: t(b.preferred_name, 60), phone: t(b.phone, 30), title: t(b.title, 80) };
+  if (v.phone && !/^[+()\d .-]{7,30}$/.test(v.phone)) throw fail("Check the phone number.");
+  await env.DB.prepare(`INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind("me:" + String(email).toLowerCase(), JSON.stringify(v), email).run();
+  return staffMe(env, email);
+}
+
+export async function saveBillingCycle(env, b, by) {
+  const cycle = b.cycle === "yearly" ? "yearly" : b.cycle === "monthly" ? "monthly" : null;
+  if (!cycle) throw fail("Pick monthly or yearly.");
+  await env.DB.prepare(`INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('billing_cycle', ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind(cycle, by).run();
+  return { cycle };
+}
+
+// Discount codes a customer can type in Settings > Hosting. WALT-6MO = 50% off for 6 months.
+const CODES = { "WALT-6MO": { percent: 50, months: 6 } };
+export async function applyHostingCode(env, b, by) {
+  const code = String(b.code || "").trim().toUpperCase();
+  const c = CODES[code];
+  if (!c) throw fail("That code isn't valid.");
+  let envd = null; try { envd = env.HOSTING_DISCOUNT ? JSON.parse(env.HOSTING_DISCOUNT) : null; } catch (e) {}
+  if (await getSetting(env, "hosting_discount") || (envd && envd.until >= new Date().toISOString().slice(0, 10))) throw fail("A code is already on this plan.");
+  const d = new Date(); d.setUTCMonth(d.getUTCMonth() + c.months);
+  const v = { code, percent: c.percent, until: d.toISOString().slice(0, 10), applied_by: by };
+  await env.DB.prepare(`INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('hosting_discount', ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`).bind(JSON.stringify(v), by).run();
+  return v;
 }

@@ -7,9 +7,12 @@
   const money = (c) => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dlong = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
   const dshort = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  let data = null, filter = "all";
+  // The Tenants tab opens on everyone by name; a link to one unit opens the building view.
+  let data = null, filter = location.hash.length > 1 ? "all" : "people";
   const ONE = document.body.classList.contains("tn-one");   // tenant.html: one tenant's page
   const SET = !!document.getElementById("st-emails");          // settings.html: email templates only
+  const EMBED = !ONE && !SET && !document.getElementById("list"); // unit.html: only the move-in form, in a sheet
+  let afterMove = null;
   const open = new Set();
 
   // Opened from a building's unit row: open that unit and scroll to it (once).
@@ -60,12 +63,52 @@
       { label: "Moving out", value: String(n.notice), sub: outs.length ? `next ${dlong(outs[0])}` : "None planned", icon: "due", tone: n.notice ? "due" : "mute" }
     ]));
     const pills = $("#pills"); pills.textContent = "";
-    for (const [id, label, c] of [["all", "All", n.all], ["vacant", "Vacant", n.vacant], ["notice", "Moving out", n.notice]]) {
+    for (const [id, label, c] of [["people", "All tenants", leased.length], ["all", "By building", n.all], ["vacant", "Vacant", n.vacant], ["notice", "Moving out", n.notice]]) {
       const b = el("button", "pill"); b.type = "button"; b.append(el("span", null, label), el("b", null, String(c)));
       b.setAttribute("aria-pressed", String(filter === id)); b.addEventListener("click", () => { filter = id; render(); }); pills.append(b);
     }
-    // One table per building, in the building page's Units look.
     const list = $("#list"); list.textContent = "";
+    // Every tenant by name, with where they live, what they owe and whether they're on the rent portal.
+    if (filter === "people") {
+      // Sort: tap a column header, tap again to reverse; remembered on this device. Default Building · Unit.
+      let srt = { k: "unit", d: 1 }; try { srt = Object.assign(srt, JSON.parse(localStorage.getItem("landlord.tenantSort") || "{}")); } catch (e) {}
+      const company = /\b(inc|llc|ltd|corp|co|society|association|church|company)\b\.?/i;
+      const lastFirst = (t) => { const w = String(t || "").trim().split(/\s+/); return company.test(t) || w.length < 2 ? t : `${w[w.length - 1]} ${w.slice(0, -1).join(" ")}`; };
+      const unitKey = (u) => [window.buildingName(street(u.property)), u.kind === "commercial" || /^suite/i.test(u.unit) ? 1 : 0, u.unit];
+      const cmp = {
+        tenant: (a, b) => (a.company || lastFirst(a.tenant)).localeCompare(b.company || lastFirst(b.tenant), undefined, { sensitivity: "base" }),
+        unit: (a, b) => { const x = unitKey(a), y = unitKey(b); return x[0].localeCompare(y[0]) || x[1] - y[1] || x[2].localeCompare(y[2], undefined, { numeric: true }); },
+        balance: (a, b) => (a.owed_cents || 0) - (b.owed_cents || 0)
+      };
+      const ppl = leased.slice().sort((a, b) => (cmp[srt.k] || cmp.unit)(a, b) * srt.d || cmp.unit(a, b));
+      const { card, table } = UT.card("Tenants", `${ppl.length}`, ["Tenant", "Building", "Unit", "Balance#", "Rent portal"], [30, 22, 14, 16, 18]);
+      const setSort = (k) => { srt = { k, d: srt.k === k ? -srt.d : 1 }; try { localStorage.setItem("landlord.tenantSort", JSON.stringify(srt)); } catch (e) {} render(); };
+      [["tenant", 0], ["unit", 1], ["balance", 3]].forEach(([k, i]) => {
+        const th = table.querySelector("tr:first-child").children[i]; const label = th.textContent; th.textContent = "";
+        const b = el("button", "ut-sort", label); b.type = "button"; b.addEventListener("click", () => setSort(k)); th.append(b);
+        th.setAttribute("aria-sort", srt.k === k ? (srt.d > 0 ? "ascending" : "descending") : "none");
+      });
+      // Phone: the header row is hidden, so the card head gets a sort menu.
+      const sel = el("select", "ut-sort-menu"); sel.setAttribute("aria-label", "Sort tenants");
+      for (const [v, t] of [["unit|1", "Building · Unit"], ["tenant|1", "Tenant, A to Z"], ["tenant|-1", "Tenant, Z to A"], ["balance|-1", "Balance, highest first"]]) sel.append(new Option(t, v));
+      sel.value = `${srt.k}|${srt.d}`; if (!sel.value) sel.value = "unit|1";
+      sel.addEventListener("change", () => { const [k, d] = sel.value.split("|"); srt = { k, d: Number(d) }; try { localStorage.setItem("landlord.tenantSort", JSON.stringify(srt)); } catch (e) {} render(); });
+      card.querySelector(".rp-head").append(sel);
+      for (const u of ppl) {
+        const href = `/tenant?u=${encodeURIComponent(`${u.property}|${u.unit}`)}`, b = street(u.property), nm = window.buildingName(b);
+        const tr = el("tr", "ut-row"); tr.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = href; });
+        const o = u.owed_cents;
+        tr.append(UT.two(u.company || u.tenant, u.company ? u.tenant : "", null, href), UT.two(nm, ""), UT.two(u.unit, ""),
+          UT.two(o == null ? "–" : o > 0 ? money(o) : o < 0 ? `Credit ${money(-o)}` : "Paid up", "", `num${o > 0 ? " ut-bad" : o < 0 ? " ut-good" : ""}`),
+          u.portal === "in" ? UT.chip("Signed in", "ok") : u.portal === "invited" ? UT.chip("Invited", "due") : u.portal === "off" ? UT.chip("Turned off", "mute") : UT.chip("Not invited", "mute"));
+        table.append(tr);
+      }
+      list.append(card);
+      if (!ppl.length) list.append(el("p", "empty", "No tenants yet."));
+      renderSent(); renderFormer(); renderPast();
+      return;
+    }
+    // One table per building, in the building page's Units look.
     const shown = units.filter((x) => filter === "all" || state(x) === filter), byB = new Map();
     for (const u of shown) { const b = street(u.property); if (!byB.has(b)) byB.set(b, []); byB.get(b).push(u); }
     const order = (u) => (u.kind === "commercial" ? "0" : "1") + u.unit.replace(/\d+/, (x) => x.padStart(3, "0"));
@@ -90,7 +133,7 @@
       tr.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = href; });
       tr.append(UT.two(u.tenant, u.company || u.email || "", null, href));
       tr.append(st === "notice" ? (() => { const td = UT.chip("Moving out", "due"); td.append(el("span", "ut-sub", dlong(u.move_out))); return td; })() : UT.chip("Occupied", "ok"));
-      tr.append(UT.two(money(u.rent_cents || 0), u.rent_cents === 0 ? "no charge" : u.next_rent ? `${money(u.next_rent.cents)} from ${new Date(u.next_rent.from + "-15T12:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" })}` : "", "num"));
+      tr.append(UT.two(money(u.rent_cents || 0), u.rent_cents === 0 ? "no charge" : u.kind === "commercial" && u.sqft && window.KHRent ? KHRent.perYear(u.rent_cents, u.sqft) : u.next_rent ? `${money(u.next_rent.cents)} from ${new Date(u.next_rent.from + "-15T12:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" })}` : "", "num"));
       const o = u.owed_cents;
       tr.append(UT.two(o == null ? "–" : o > 0 ? money(o) : o < 0 ? `Credit ${money(-o)}` : "Paid up", "", `num${o > 0 ? " ut-bad" : o < 0 ? " ut-good" : ""}`));
       tr.append(UT.two(u.lease_type === "fixed" && u.lease_end ? `Ends ${dlong(u.lease_end)}` : u.lease_type === "month-to-month" ? "Month to month" : "–", u.move_in ? `Moved in ${dlong(u.move_in)}` : ""));
@@ -98,7 +141,7 @@
     }
     // A company using the space (no lease): occupied, no charge.
     if (u.company) {
-      tr.append(UT.two(u.company, "No lease"), UT.chip("Occupied", "ok"), UT.two(money(0), "no charge", "num"), UT.two("–", "", "num"), UT.two("–", u.unit_notes || ""));
+      tr.append(UT.two(u.company, "No lease"), UT.chip("Own use", "ok"), UT.two(money(0), "no charge", "num"), UT.two("–", "", "num"), UT.two("–", u.unit_notes || ""));
       tr.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = `/unit?u=${k}`; });
       return [tr];
     }
@@ -191,6 +234,7 @@
       lease_end: field(box, "Lease ends", { type: "date" }),
       deposit: field(box, "Deposit received ($)", { decimal: true }), last_month: field(box, "Prepaid last month received ($)", { decimal: true })
     };
+    if (u.kind === "commercial" && window.KHRent) KHRent.attach(f.rent, () => u.sqft || "");   // per sq ft / yr for suites (Dec 17)
     if (ob) {
       const d = ob.data || {};
       if (d.name) f.tenant.value = d.name;
@@ -229,6 +273,7 @@
       try {
         const out = await post("/api/moves/in", payload);
         if (out.portal && out.portal.error) alert(`Moved in. The portal invite didn't go out: ${out.portal.error}`);
+        if (afterMove) { afterMove(out); return; }
         open.add(`${u.property}|${u.unit}`); await load();
       } catch (e) { err.textContent = e.message; go.disabled = false; go.textContent = "Move in"; }
     });
@@ -436,5 +481,13 @@
     box.append(card);
   }
   window.TN = { letterForm, docsForm, noticeForm, moveOutForm, el, money, dlong, dshort, street, reload: load, post };
+  // A unit page opens the move-in form over itself, with the building and unit filled in.
+  window.TNMoveIn = (u, done) => {
+    const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!data) data = { today };
+    afterMove = done || null;
+    return moveInForm({ property: u.property, unit: u.unit }, null);
+  };
+  if (EMBED) return;
   load();
 })();

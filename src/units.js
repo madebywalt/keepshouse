@@ -82,3 +82,13 @@ export async function rentGrid(env, building) {
   }
   return { months, rows: [...rows.values()] };
 }
+
+// Just the business name on a unit (tenant page): leaves the other unit facts alone.
+export async function saveCompany(env, b, by) {
+  const property = String(b.property || "").trim(), unit = String(b.unit || "").trim();
+  if (!property || !unit) throw Object.assign(new Error("Which unit?"), { public: "Which unit?", status: 400 });
+  const company = String(b.company || "").replace(/\s+/g, " ").trim().slice(0, 120) || null;
+  await env.DB.prepare(`INSERT INTO unit_facts (property, unit, company, updated_by, updated_at) VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    ON CONFLICT (property, unit) DO UPDATE SET company = excluded.company, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind(property, unit, company, by).run();
+  return { ok: true, company };
+}

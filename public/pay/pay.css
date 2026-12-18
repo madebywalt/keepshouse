@@ -195,7 +195,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); box-shado
 @media (max-width: 560px) { #tickets .rep-chip-out, #tickets-old .rep-chip-out { display: none; } #tickets .rep-chip-in, #tickets-old .rep-chip-in { display: inline-flex; } }
 
 /* Footer */
-.foot { margin: 30px 2px 0; color: var(--ink-2); font-size: 13px; display: grid; gap: 6px; }
+.foot { margin: 30px 0 0; color: var(--ink-2); font-size: 13px; display: grid; gap: 6px; }
 
 /* Sheets */
 .scrim { position: fixed; inset: 0; background: rgba(17,22,20,.42); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); z-index: 10; animation: fade .2s ease; }
@@ -331,3 +331,128 @@ body.owner .frame { max-width: 960px; }
   background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F6662' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px 18px; }
 .ow-file select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(17,22,20,.08); }
 @media (max-width: 480px) { .ow-v { font-size: 20px; } .ow-stat { padding: 10px 10px; } .ow-k { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+
+/* Welcome form: English or Haitian Creole */
+.wc-lang { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--plain-bg); margin-bottom: 16px; }
+.wc-lang button { font: inherit; font-size: 14px; font-weight: 500; border: 0; background: none; color: var(--ink-2); padding: 0 14px; min-height: 36px; border-radius: 999px; cursor: pointer; }
+.wc-lang button[aria-checked="true"] { background: var(--field); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+/* Welcome form: a hint under a field, so nothing is clipped. */
+.wc-hint { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+
+/* Home (Dec 17): one column. Pay first (the only filled button), then Request a repair (outlined), then Message (quiet). */
+.home1 { max-width: 560px; margin: 0 auto; display: grid; gap: 18px; }
+.home1 > * { order: 0 !important; }
+.home1 .due { margin: 0; }
+.due-ap-on { font: inherit; font-weight: 600; color: var(--on-forest); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; cursor: pointer; }
+.next { display: grid; gap: 8px; justify-items: start; padding: 4px 0 0; }
+.next .next-rep { width: 100%; }
+.next .next-l { margin: 0; color: var(--ink-2); font-size: 14px; }
+.next .next-msg { font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.more { border-top: 1px solid var(--line, rgba(0,0,0,.1)); margin-top: 6px; }
+.more-row { border-bottom: 1px solid var(--line, rgba(0,0,0,.1)); }
+.more-row > summary { list-style: none; cursor: pointer; padding: 16px 0; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+.more-row > summary::-webkit-details-marker { display: none; }
+.more-row > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform .2s; margin-right: 4px; }
+.more-row[open] > summary::after { transform: rotate(-135deg); }
+.more-row > .tile { background: none; box-shadow: none; border: 0; padding: 0 0 16px; margin: 0; }
+.more-row > .tile[hidden] { display: none; }
+.add-ap { margin: 14px 0 4px; }
+
+/* CCO Dec 17: tenant home is one 560px column on desktop (header, greeting, notice, footer included). */
+@media (min-width: 900px) { body:not(.owner):has(#v-home:not([hidden]) .home1) .frame, body:not(.owner):has(#v-thread:not([hidden])) .frame { max-width: 592px; } }
+.due-ap-on { min-height: 44px; display: inline-flex; align-items: center; margin-block: -12px; }
+
+/* Messages with the office, iMessage style. */
+.th-head { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.th-av { width: 40px; height: 40px; border-radius: 50%; background: var(--forest); color: var(--on-forest); display: grid; place-items: center; flex: none; }
+.th-av svg { width: 20px; height: 20px; fill: currentColor; }
+.th-name { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.th-head .where { margin: 0; font-size: 13px; }
+#v-thread .pm-msgs { display: flex; gap: 0; padding-bottom: 12px; }
+.th-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--bg); border-top: 1px solid var(--line); padding: 8px max(16px, calc((100vw - 560px) / 2)) max(10px, env(safe-area-inset-bottom)); }
+#v-thread { padding-bottom: 210px; }
+.th-dock .pm-form { margin: 0; padding: 0; border: 0; display: flex; }
+.th-dock .err:empty { display: none; }
+.th-dock .fine { margin: 8px 0 0; font-size: 12px; }
+
+/* Tenant app layout (Dec 17): bottom tabs, each its own screen. */
+.ptabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; justify-content: center; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-top: 1px solid var(--line); padding: 4px max(8px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)); }
+.ptabs[hidden] { display: none; }
+.ptab-a { flex: 1 1 0; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 50px; justify-content: center; color: var(--ink-2); text-decoration: none; font-size: 11.5px; font-weight: 500; }
+.ptab-a svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ptab-a.on { color: var(--ink); font-weight: 600; }
+.ptab-a.on svg { stroke-width: 2; }
+body.has-ptabs .frame { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.ptab[hidden] { display: none !important; }
+.ptab-h { margin: 4px 0 2px; font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+.ptab-list > .tile { margin: 0; }
+.ptab-list > .tile[hidden] { display: none; }
+.ptab-out { margin-top: 6px; }
+body.has-ptabs .th-dock { bottom: calc(62px + env(safe-area-inset-bottom)); }
+body.has-ptabs #th-back { display: none; }
+body:not(.owner):has(#v-home:not([hidden]) .ptab) .frame { max-width: 592px; }
+@media (min-width: 900px) { body:not(.owner):has(#v-home:not([hidden]) .ptab) .frame { max-width: 592px; } }
+body[data-ptab="repairs"] #alerts, body[data-ptab="account"] #alerts, body[data-ptab="messages"] #alerts { display: none !important; }
+
+/* First sign-in profile (Dec 17). */
+#v-profile { max-width: 560px; margin: 0 auto; }
+.pf-form { display: grid; gap: 6px; }
+.pf-sec { border: 0; margin: 0; padding: 0 0 14px; border-bottom: 1px solid var(--line); min-width: 0; }
+.pf-sec + .pf-sec { padding-top: 14px; }
+.pf-sec > legend { font-size: 16px; font-weight: 600; padding: 0; margin: 0 0 10px; }
+.pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pf-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 420px) { .pf-three { grid-template-columns: 1fr 1fr; } .pf-three > :last-child { grid-column: 1 / -1; } }
+.pf-form input { height: 48px; padding: 0 14px; }
+.pf-seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-seg label { position: relative; flex: 1 1 0; min-width: 120px; }
+.pf-seg input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.pf-seg span { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--field); font-weight: 500; }
+.pf-seg input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.pf-seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pf-yn { margin-top: 4px; }
+.pf-adult { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+.pf-add, .pf-x { min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.pf-why { margin: 8px 0 0; }
+.pf-form .btn { margin-top: 8px; }
+/* CCO fixes, tenant app (Dec 17). */
+body.has-ptabs #signout { display: none !important; }
+body[data-ptab="repairs"] .foot, body.has-ptabs:has(#v-thread:not([hidden])) .foot { display: none; }
+body.has-ptabs .frame { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  .ptabs { position: static; justify-content: flex-start; gap: 4px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; border-bottom: 1px solid var(--line); padding: 0; margin: 4px 0 18px; }
+  .ptab-a { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 14.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; max-width: none; }
+  .ptab-a svg { width: 18px; height: 18px; }
+  .ptab-a.on { border-bottom-color: var(--ink); }
+  body.has-ptabs .frame { padding-bottom: 40px; }
+  body.has-ptabs .th-dock { bottom: 0; }
+}
+#pf-lead { margin-bottom: 24px; }
+.pf-sec > legend { float: left; width: 100%; margin: 0 0 12px; padding: 0; }
+.pf-sec > legend + * { clear: both; }
+.pf-sec .field:first-of-type { margin-top: 0; }
+/* Your building (Dec 17). */
+.rep-box[hidden] { display: none; }
+.yb-lead { margin: -4px 0 6px; font-size: 14px; }
+#b-tickets li, .rep-match li { align-items: center; }
+.metoo { flex: none; width: auto; min-height: 40px; padding: 0 14px; font-size: 14px; }
+.metoo.on { color: var(--ink-2); }
+.rep-match { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.rep-match[hidden] { display: none; }
+/* CCO section 9 fixes (Dec 17). */
+.rep-match { border-bottom: 1px solid var(--line); padding: 0 0 12px; margin: 0 0 14px; }
+.rep-match > .list > li:first-child { border-top: 0; padding-top: 0; }
+.rep-match > .rep-l:first-child { margin-top: 0; }
+.rep-h { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.rep-h[hidden], .rep-back[hidden] { display: none; }
+.rep-back { margin: 0 0 4px; }
+.rep-dim { display: none; }
+.b-area { color: var(--ink-2); font-size: 13.5px; margin-top: 1px; }
+.metoo.on, .metoo:disabled.on { background: var(--c-in-bg, #DFEEE4); border-color: transparent; color: var(--c-in, #2B7A54); opacity: 1; cursor: default; display: inline-flex; align-items: center; gap: 6px; }
+.metoo-ck svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.rep-box .rep { border-top: 0; padding-top: 0; margin-top: 0; }
+.pf-form input[readonly] { background: transparent; color: var(--ink-2, #6b6b66); }
+.pf-legal-note { margin: -4px 0 12px; }
+.mark .mark-logo { height: 26px; width: auto; max-width: 120px; object-fit: contain; }
+.th-av img { width: 100%; height: 100%; object-fit: contain; }

@@ -3,6 +3,24 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const show = (id) => { ["v-code", "v-email", "v-sent"].forEach((v) => ($("#" + v).hidden = v !== id)); $("#loading").hidden = true; };
+  // Haitian Creole when the door notice was printed in it (/join?l=ht#CODE).
+  const HT = new URLSearchParams(location.search).get("l") === "ht";
+  const T = HT ? {
+    title: "Kreye kont lwaye ou", codeLede: "Tape kòd ki sou papye ki te anba pòt ou a.", code: "Kòd", next: "Kontinye",
+    emailLede: "Tape adrès imèl ou. N ap voye yon lyen ba ou pou w antre.", email: "Imèl", send: "Voye yon lyen ban mwen", sending: "N ap voye…",
+    check: "Gade imèl ou", junk: "Pa wè imèl la? Gade nan dosye spam (junk) ou.",
+    codeLen: "Kòd la gen 8 lèt ak chif, tankou ABCD-2345.", emailBad: "Tape adrès imèl ou.",
+    sent: (e, who) => `Si ${e} se imèl ${who} genyen pou ou a, yon lyen pou w antre ap rive kounye a. Si se pa li, ${who} ap verifye epi voye yon lyen ba ou byento.`,
+  } : null;
+  if (T) {
+    document.documentElement.lang = "ht";
+    document.title = T.title;
+    document.querySelectorAll("#v-code h1, #v-email h1").forEach((h) => (h.textContent = T.title));
+    const set = (sel, txt) => { const e = document.querySelector(sel); if (e) e.textContent = txt; };
+    set("#v-code .lede", T.codeLede); set("#code-form .field > span", T.code); set("#code-form button[type=submit]", T.next);
+    set("#v-email .lede", T.emailLede); set("#join-form .field > span", T.email); set("#join-btn", T.send);
+    set("#v-sent h1", T.check); const l = document.querySelectorAll("#v-sent .lede"); if (l[1]) l[1].textContent = T.junk;
+  }
   const clean = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   async function api(path, body) {
     const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -22,21 +40,21 @@
   $("#code-form").addEventListener("submit", (e) => {
     e.preventDefault(); $("#code-err").textContent = "";
     const c = clean($("#code").value);
-    if (c.length !== 8) { $("#code-err").textContent = "The code is 8 letters and numbers, like ABCD-2345."; $("#code").focus(); return; }
+    if (c.length !== 8) { $("#code-err").textContent = T ? T.codeLen : "The code is 8 letters and numbers, like ABCD-2345."; $("#code").focus(); return; }
     open(c);
   });
   $("#join-form").addEventListener("submit", async (e) => {
     e.preventDefault(); const err = $("#join-err"); err.textContent = "";
     const email = $("#email").value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter your email address."; $("#email").focus(); return; }
-    const btn = $("#join-btn"); btn.disabled = true; btn.textContent = "Sending…";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = T ? T.emailBad : "Enter your email address."; $("#email").focus(); return; }
+    const btn = $("#join-btn"); btn.disabled = true; btn.textContent = T ? T.sending : "Sending…";
     try {
       await api("/tapi/join", { code, email });
       const who = (info && info.company) || "your property manager";
-      $("#sent-msg").textContent = `If ${email} matches what ${who} has on file, a sign-in link is on its way now. If not, ${who} will check and email you a link soon.`;
+      $("#sent-msg").textContent = T ? T.sent(email, who) : `If ${email} matches what ${who} has on file, a sign-in link is on its way now. If not, ${who} will check and email you a link soon.`;
       show("v-sent");
     } catch (x) { err.textContent = x.message; }
-    finally { btn.disabled = false; btn.textContent = "Email me a link"; }
+    finally { btn.disabled = false; btn.textContent = T ? T.send : "Email me a link"; }
   });
   if (code.length === 8) open(code); else show("v-code");
 })();

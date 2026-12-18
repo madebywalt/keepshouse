@@ -21,6 +21,12 @@ async function tenantOf(env, property, unit) {
 export async function thread(env, property, unit, tenant, reader) {
   const { results } = await env.DB.prepare(`SELECT id, sender, body, created_at, read_at FROM messages WHERE property = ? AND unit = ? AND tenant = ? ORDER BY created_at LIMIT 300`)
     .bind(property, unit, tenant).all();
+  // Photos sent with messages (040); before that table exists, messages have none.
+  try {
+    const { results: ph } = await env.DB.prepare(`SELECT p.id, p.message_id FROM message_photos p JOIN messages m ON m.id = p.message_id WHERE m.property = ? AND m.unit = ? AND m.tenant = ?`).bind(property, unit, tenant).all();
+    const by = new Map(); for (const x of ph) { if (!by.has(x.message_id)) by.set(x.message_id, []); by.get(x.message_id).push(x.id); }
+    for (const r of results) r.photos = by.get(r.id) || [];
+  } catch (e) {}
   // Opening the thread marks the other side's messages read.
   const other = reader === "staff" ? "tenant" : "staff";
   if (reader !== "preview") await env.DB.prepare(`UPDATE messages SET read_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE property = ? AND unit = ? AND tenant = ? AND sender = ? AND read_at IS NULL`)
@@ -28,8 +34,33 @@ export async function thread(env, property, unit, tenant, reader) {
   return results;
 }
 
-export async function postMessage(env, { property, unit, tenant, sender, body, by, origin }) {
-  const text = String(body || "").trim().slice(0, 4000);
+// Photos with a message: up to 3 JPEG, PNG or WebP data URLs, 1.5 MB each.
+function photosFrom(list) {
+  const out = [];
+  for (const ph of (Array.isArray(list) ? list : []).slice(0, 3)) {
+    const m = String(ph).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) throw fail("Photos must be JPEG, PNG or WebP.");
+    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    if (bytes.length > 1_500_000) throw fail("A photo is too large.", 413);
+    out.push({ mime: m[1], bytes });
+  }
+  return out;
+}
+export async function messagePhoto(env, id, scope) {
+  const r = await env.DB.prepare(`SELECT p.mime, p.data, m.property, m.unit, m.tenant FROM message_photos p JOIN messages m ON m.id = p.message_id WHERE p.id = ?`).bind(id).first();
+  if (!r || (scope && (r.property !== scope.property || r.unit !== scope.unit || r.tenant !== scope.tenant))) return new Response("Not found", { status: 404 });
+  return new Response(new Uint8Array(r.data), { headers: { "content-type": r.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" } });
+}
+// Staff: mark a conversation read or unread (Dec 17). Unread = the tenant's latest message back to unread.
+export async function markThread(env, property, unit, tenant, read) {
+  if (read) await env.DB.prepare(`UPDATE messages SET read_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE property = ? AND unit = ? AND tenant = ? AND sender = 'tenant' AND read_at IS NULL`).bind(property, unit, tenant).run();
+  else await env.DB.prepare(`UPDATE messages SET read_at = NULL WHERE id = (SELECT id FROM messages WHERE property = ? AND unit = ? AND tenant = ? AND sender = 'tenant' ORDER BY created_at DESC LIMIT 1)`).bind(property, unit, tenant).run();
+  return { ok: true };
+}
+
+export async function postMessage(env, { property, unit, tenant, sender, body, by, origin, photos }) {
+  const pics = photosFrom(photos);
+  const text = String(body || "").trim().slice(0, 4000) || (pics.length ? "Photo" : "");
   if (text.length < 1) throw fail("Write a message first.");
   if (sender === "tenant") {
     const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM messages WHERE property = ? AND unit = ? AND tenant = ? AND sender = 'tenant' AND created_at > ?`)
@@ -37,8 +68,9 @@ export async function postMessage(env, { property, unit, tenant, sender, body, b
     if (n.n >= 30) throw fail(`You've sent a lot of messages today. Contact ${BRAND.name} directly if it's urgent.`, 429);
   }
   const id = `M-${day()}-${rid(3)}`;
-  await env.DB.prepare(`INSERT INTO messages (id, property, unit, tenant, sender, body, sent_by) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .bind(id, property, unit, tenant, sender, text, by || "").run();
+  await env.DB.batch([env.DB.prepare(`INSERT INTO messages (id, property, unit, tenant, sender, body, sent_by) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, property, unit, tenant, sender, text, by || ""),
+    ...pics.map((p) => env.DB.prepare(`INSERT INTO message_photos (id, message_id, mime, data) VALUES (?, ?, ?, ?)`).bind(crypto.randomUUID(), id, p.mime, p.bytes))]);
   if (sender === "tenant") {
     // Tell the manager (tenant care reads the alert inbox).
     const to = String(env.MAIL_REPLY_TO || "").split(",").map((x) => x.trim()).filter(Boolean);

@@ -50,7 +50,9 @@ Open your app address, add your first building, connect Stripe, and invite tenan
 
 Notes:
 - Suggested rents use HUD Fair Market Rents. The numbers in `public/unit.js` are an example (Pittsburgh, FY2027); replace them with your area's from huduser.gov.
-- Card payments and late fees are off until you turn them on (`CARD_PAYMENTS`, `LATE_FEES`).
+- Card payments are off until you turn them on (`CARD_PAYMENTS`). Late fees are set in Settings > Money and stay off until you switch them on.
+- Already running Keeps House? After pulling this version, run the new tables once: `npx wrangler d1 execute keepshouse --remote --file d1/upgrade-dec17.sql`.
+- Payments by email: point an Email Routing address at this Worker and forward your bank's Zelle, Venmo or Cash App notices to it; they show on Rent under Payments to confirm.
 
 ## Hosted
 

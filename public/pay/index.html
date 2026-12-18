@@ -58,6 +58,69 @@
         </div>
       </section>
 
+      <!-- Personal invite link (Dec 17): building and unit only until the code is checked. -->
+      <section id="v-invite" class="v-center" hidden>
+        <div class="auth-card">
+          <h1 id="iv-title">Welcome to <span data-brand="short">your rent account</span></h1>
+          <p class="muted" id="iv-where"></p>
+          <form id="iv-send" novalidate>
+            <p id="iv-lead">We'll email you a 6-digit code to make sure it's you.</p>
+            <label class="field" id="iv-email-f" hidden><span>Your email</span><input id="iv-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+            <button type="submit" class="btn" id="iv-send-go">Email me a code</button>
+          </form>
+          <form id="iv-code" novalidate hidden>
+            <p id="iv-sent"></p>
+            <label class="field"><span>Code</span><input id="iv-code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+            <button type="submit" class="btn" id="iv-code-go">Continue</button>
+            <button type="button" class="link" id="iv-again">Send a new code</button>
+          </form>
+          <p class="err" id="iv-err" role="alert"></p>
+          <p class="muted" id="iv-dev"></p>
+        </div>
+      </section>
+
+      <!-- First sign-in: confirm your details (Dec 17). Asked once, before the portal. -->
+      <section id="v-profile" hidden>
+        <h1 class="hello">Check your details</h1>
+        <p class="where" id="pf-lead">Before you start, check what we have on file and fill in anything missing. It takes about a minute.</p>
+        <form class="tile pf-form" id="pf-form" novalidate>
+          <fieldset class="pf-sec"><legend>You</legend>
+            <div class="pf-two"><label class="field"><span>Legal first name</span><input id="pf-first" autocomplete="given-name"></label>
+            <label class="field"><span>Legal last name</span><input id="pf-last" autocomplete="family-name"></label></div>
+            <p class="fine pf-legal-note" id="pf-legal-note" hidden>This is the name on your lease. To change it, use Request a name change under My lease.</p>
+            <label class="field"><span>Name you go by (optional)</span><input id="pf-pref" autocomplete="nickname"></label>
+            <label class="field"><span>Date of birth (optional)</span><input id="pf-dob" type="date" autocomplete="bday"></label>
+          </fieldset>
+          <fieldset class="pf-sec"><legend>Contact</legend>
+            <label class="field"><span>Email</span><input id="pf-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+            <label class="field"><span>Mobile phone</span><input id="pf-phone" type="tel" autocomplete="tel" inputmode="tel"></label>
+            <fieldset class="field pf-yn"><legend>Can we text you?</legend><div class="pf-seg"><label><input type="radio" name="pf-texts" value="yes"><span>Yes</span></label><label><input type="radio" name="pf-texts" value="no"><span>No</span></label></div></fieldset>
+          </fieldset>
+          <fieldset class="pf-sec"><legend>Emergency contact</legend>
+            <label class="field"><span>Name</span><input id="pf-em-name" autocomplete="off"></label>
+            <div class="pf-two"><label class="field"><span>Relationship</span><input id="pf-em-rel" placeholder="Sister, friend…" autocomplete="off"></label>
+            <label class="field"><span>Phone</span><input id="pf-em-phone" type="tel" inputmode="tel" autocomplete="off"></label></div>
+          </fieldset>
+          <fieldset class="pf-sec"><legend>Other adults who live with you (optional)</legend>
+            <div id="pf-adults"></div>
+            <button type="button" class="link pf-add" id="pf-add-adult">Add a person</button>
+          </fieldset>
+          <fieldset class="pf-sec"><legend>Pets</legend>
+            <div class="pf-seg"><label><input type="radio" name="pf-pets" value="no"><span>No pets</span></label><label><input type="radio" name="pf-pets" value="yes"><span>I have pets</span></label></div>
+            <label class="field pf-pet-type" hidden><span>What kind and how many? (optional)</span><input id="pf-pet-type" placeholder="One cat" autocomplete="off"></label>
+          </fieldset>
+          <fieldset class="pf-sec"><legend>Vehicle (optional)</legend>
+            <div class="pf-three"><label class="field"><span>Make</span><input id="pf-v-make" autocomplete="off"></label>
+            <label class="field"><span>Color</span><input id="pf-v-color" autocomplete="off"></label>
+            <label class="field"><span>License plate</span><input id="pf-v-plate" autocomplete="off" autocapitalize="characters"></label></div>
+          </fieldset>
+          <p class="fine pf-why">We use this to reach you, to know who lives in your home and, in an emergency, to call someone you trust. We never ask for your Social Security number or ID here. </p>
+          <p class="err" id="pf-err" role="alert"></p>
+          <button type="submit" class="btn" id="pf-go">Save and continue</button>
+          <button type="button" class="link pf-cancel" id="pf-cancel" hidden>Cancel</button>
+        </form>
+      </section>
+
       <!-- Account -->
       <section id="v-home" hidden>
         <div class="greet">
@@ -138,7 +201,7 @@
             </article>
 
             <article class="tile" id="t-me">
-              <h2>My contact details</h2>
+              <h2>My details</h2>
               <dl class="lease" id="me-dl"></dl>
               <button type="button" class="btn btn-line" id="me-edit">Update my details</button>
               <form class="rep" id="me-form" hidden novalidate>
@@ -151,6 +214,11 @@
                 <div class="btn-pair"><button type="button" class="btn btn-line" id="me-cancel">Cancel</button><button type="submit" class="btn" id="me-save">Save</button></div>
               </form>
               <p class="rep-done" id="me-done" hidden>Saved. Thank you.</p>
+            </article>
+
+            <article class="tile" id="t-lease">
+              <h2>My lease</h2>
+              <dl class="lease" id="lease"></dl>
               <button type="button" class="row-link" id="name-open">Request a name change</button>
               <form class="rep" id="name-form" hidden novalidate>
                 <p class="muted"><span data-brand="name">Your property manager</span> updates the name on your lease. We'll confirm by message within one business day.</p>
@@ -160,12 +228,6 @@
                 <div class="btn-pair"><button type="button" class="btn btn-line" id="name-cancel">Cancel</button><button type="submit" class="btn" id="name-send">Send request</button></div>
               </form>
               <p class="rep-done" id="name-done" hidden>Request sent. We'll confirm by message within one business day.</p>
-            </article>
-
-            <article class="tile" id="t-lease">
-              <h2>My lease</h2>
-              <dl class="lease" id="lease"></dl>
-              <p class="fine">Something look wrong? Contact <a data-brand="phone">the office</a>.</p>
             </article>
 
             <article class="tile" id="t-docs" hidden>
@@ -185,17 +247,16 @@
       <!-- Messages thread -->
       <section id="v-thread" hidden>
         <a class="back" href="#" id="th-back"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg><span>Home</span></a>
-        <h1 class="hello">Messages</h1>
-        <p class="where">With <span data-brand="name">your property manager</span></p>
-        <div class="tile thread">
-          <ol class="pm-msgs" id="pm-msgs"></ol>
-          <p class="muted" id="pm-empty2" hidden>Questions about your home or your account? Send <span data-brand="name">your property manager</span> a message. We reply within one business day.</p>
+        <header class="th-head"><span class="th-av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg></span><div><h1 class="th-name" data-brand="name">your property manager</h1><p class="where">Replies within one business day</p></div></header>
+        <ol class="pm-msgs" id="pm-msgs"></ol>
+        <p class="muted" id="pm-empty2" hidden>Questions about your home or your account? Send <span data-brand="name">your property manager</span> a message.</p>
+        <div class="th-dock">
           <form class="pm-form" id="pm-form" novalidate>
             <label class="sr" for="pm-text">Message</label>
-            <textarea id="pm-text" rows="3" maxlength="4000" placeholder="Write a message"></textarea>
-            <p class="err" id="pm-err" role="alert"></p>
-            <button type="submit" class="btn" id="pm-send">Send message</button>
+            <textarea id="pm-text" maxlength="4000" placeholder="Message"></textarea>
+            <button type="submit" id="pm-send"></button>
           </form>
+          <p class="err" id="pm-err" role="alert"></p>
           <p class="fine">For repairs, use Request a repair on the home page. Emergency? Call <a data-brand="phone">the office</a>.</p>
         </div>
       </section>
@@ -231,12 +292,18 @@
     <h2 id="add-h">Add a bank account</h2>
     <p class="lede small">Sign in to your bank to connect it. Stripe handles this. <span data-brand="name">your property manager</span> never sees your login or account number.</p>
     <div id="pe" class="pe"></div>
+    <div class="ap-row add-ap" id="add-ap" hidden>
+      <div><p class="ap-t">Autopay</p><p class="muted" id="add-ap-sub"></p></div>
+      <button type="button" class="switch" id="add-ap-switch" role="switch" aria-checked="true" aria-labelledby="add-ap-label"><span></span></button>
+      <span id="add-ap-label" class="sr">Turn on autopay with this bank account</span>
+    </div>
     <p class="err" id="add-err" role="alert"></p>
     <button type="button" class="btn" id="add-go">Save</button>
     <button type="button" class="link center" data-close>Cancel</button>
   </section>
 
   <script src="/theme.js"></script>
+  <script src="/bubbles.js"></script>
   <script src="/pay/pay.js"></script>
 </body>
 </html>

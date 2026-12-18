@@ -17,7 +17,7 @@ const pretty = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
 export const cleanCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 const unitLabel = (u) => (/^(unit|suite|apt|apartment|#)/i.test(u) ? u : `unit ${u}`);
 
-// ---------- The door notice words (CMO). {placeholders} are filled per unit. ----------
+// ---------- The door notice words. {placeholders} are filled per unit. ----------
 const WORDS = {
   greeting: "Hello {tenant},",
   headline: "Pay your rent online.",
@@ -33,6 +33,23 @@ const WORDS = {
   footer: "From {company} · Questions? Call {phone} · This code is just for {building}, {unit}. Please keep it private.",
   footerNoPhone: "From {company} · This code is just for {building}, {unit}. Please keep it private.",
 };
+// Haitian Creole (Kreyòl ayisyen), for tenants who chose it. Only Latin-1 letters (è, ò), which the PDF font has.
+const WORDS_HT = {
+  greeting: "Bonjou {tenant},",
+  headline: "Peye lwaye ou sou entènèt.", headSize: 35, tight: true,
+  why: ["{company} gen yon pòtal sou entènèt kounye a pou {building}, {unit}.", "Peye lwaye, mande reparasyon epi wè konbyen ou dwe, sou telefòn oswa òdinatè ou.", "Lè ou peye ak kont bank ou, li gratis."],
+  how: "Kijan pou kòmanse",
+  steps: [
+    "Mete kamera telefòn ou sou kòd QR ki anba a, epi peze lyen an. Oswa ale sou {portal} epi tape kòd sa a: {code}",
+    "Tape adrès imèl ou.",
+    "Louvri imèl nou voye ba ou a epi peze lyen an. Epi ou konekte. Pa wè imèl la? Gade nan dosye spam (junk) ou.",
+  ],
+  phone: "Ou pa gen telefòn entelijan oswa òdinatè? Rele {phone}, n ap ede ou.",
+  nophone: "Ou pa gen telefòn entelijan oswa òdinatè? Mande {company}, n ap ede ou.",
+  footer: "Soti nan {company} · Kesyon? Rele {phone} · Kòd sa a se pou {building}, {unit} sèlman. Pa bay lòt moun li.",
+  footerNoPhone: "Soti nan {company} · Kòd sa a se pou {building}, {unit} sèlman. Pa bay lòt moun li.",
+};
+const wordsFor = (lang) => (lang === "ht" ? WORDS_HT : WORDS);
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ""));
 
 // ---------- A small PDF writer: Helvetica and Helvetica-Bold (WinAnsi), text and filled rectangles ----------
@@ -117,7 +134,7 @@ async function buildPdf(pages, title) {
 
 // ---------- One notice page ----------
 const INK = "#111614", MUTE = "#5B625E", GREEN = "#1F7A4D", LINE = "#D9DCD8";
-function noticePage(v, link) {
+function noticePage(v, link, WORDS) {
   const p = new Page(), L = 60, R = 552, TW = R - L;
   let y = 726;
   // Header: company name, and the building and unit on the right.
@@ -128,10 +145,10 @@ function noticePage(v, link) {
   y -= 58;
   p.color(INK).text(L, y, fill(WORDS.greeting, v), "r", 16);
   y -= 46;
-  p.color(INK).text(L, y, WORDS.headline, "b", 38);
+  p.color(INK).text(L, y, WORDS.headline, "b", WORDS.headSize || 38);
   y -= 34;
   for (const s of WORDS.why) for (const ln of wrap(fill(s, v), FONT.r, 14, TW)) { p.color(INK).text(L, y, ln, "r", 14); y -= 20; }
-  y -= 18;
+  y -= WORDS.tight ? 8 : 18;   // Creole runs longer: take the room here so the QR code prints as large as on the English notice
   p.color(INK).text(L, y, WORDS.how, "b", 18);
   y -= 28;
   // Steps, with the portal address and code in bold.
@@ -152,7 +169,7 @@ function noticePage(v, link) {
   });
   // The QR code, centred, with the code under it.
   const qr = qrcode(0, "M"); qr.addData(link); qr.make();
-  const n = qr.getModuleCount(), size = Math.max(130, Math.min(176, y - 10 - 190)), m = size / n, qx = (612 - size) / 2, qy = y - 10 - size;
+  const n = qr.getModuleCount(), size = Math.max(130, Math.min(176, y - 10 - (WORDS.tight ? 180 : 190))), m = size / n, qx = (612 - size) / 2, qy = y - 10 - size;
   p.color(INK);
   for (let r = 0; r < n; r++) {
     let c = 0;
@@ -181,7 +198,7 @@ function noticePage(v, link) {
 export async function doorNotices(env, url, by) {
   const b = String(url.searchParams.get("b") || "").trim(), all = url.searchParams.get("all") === "1";
   const { results } = await env.DB.prepare(
-    `SELECT t.property, t.unit, t.tenant FROM tenants t WHERE t.tenant <> '' AND (? = '' OR t.property = ?)
+    `SELECT t.property, t.unit, t.tenant, (SELECT l.lang FROM leases l WHERE l.property = t.property AND l.unit = t.unit) AS lang FROM tenants t WHERE t.tenant <> '' AND (? = '' OR t.property = ?)
        AND (? = 1 OR NOT EXISTS (SELECT 1 FROM portal_tenants p WHERE p.property = t.property AND p.unit = t.unit AND p.active = 1 AND p.last_login_at IS NOT NULL))
      ORDER BY t.property, t.unit`).bind(b, b, all ? 1 : 0).all();
   if (!results.length) {
@@ -200,7 +217,9 @@ export async function doorNotices(env, url, by) {
     const unit = unitLabel(r.unit);
     const v = { tenant: r.tenant, company: BRAND.name, building: r.property, unit: unit.replace(/^\w+/, (w) => w.toLowerCase()), unitCap: unit[0].toUpperCase() + unit.slice(1),
       phone: BRAND.phone, portal, code: pretty(code) };
-    pages.push(noticePage(v, `${origin}/join#${code}`));
+    // Each notice in the tenant's own language (Tenants > their page > Language); English when none is set.
+    const ht = r.lang === "ht";
+    pages.push(noticePage(v, `${origin}/join${ht ? "?l=ht" : ""}#${code}`, wordsFor(r.lang)));
   }
   for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
   const pdf = await buildPdf(pages, `Door notices · ${b || "all buildings"}`);

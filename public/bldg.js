@@ -197,7 +197,7 @@
       else c1.append(el("span", "ut-main", u.company || "–"));
       tr.append(c1);
       const occupied = isOccupied(u);
-      const [stTxt, stCls] = !occupied ? (u.space_status === "needs_work" ? ["Needs work", "due"] : ["Ready to rent", "bad"]) : u.move_out ? ["Moving out", "due"] : ["Occupied", "ok"];
+      const [stTxt, stCls] = !occupied ? (u.space_status === "needs_work" ? ["Needs work", "due"] : ["Ready to rent", "bad"]) : u.vacant && u.company ? ["Own use", "ok"] : u.move_out ? ["Moving out", "due"] : ["Occupied", "ok"];
       const c2 = el("td"); c2.append(el("span", `kc ${stCls}`, stTxt)); tr.append(c2);
       const rent = occupied ? (u.vacant ? 0 : u.rent_cents) : u.asking_rent_cents;
       tr.append(two(rent == null ? "–" : money(rent), occupied && rent === 0 ? "no charge" : !occupied && rent ? "asking" : (u.owed_cents > 0 ? `owes ${money(u.owed_cents)}` : ""), "num"));

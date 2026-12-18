@@ -36,6 +36,70 @@
   const newKey = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
   // ---------- API ----------
+  const AUTOPAY_ON_ADD = false;
+  // ---------- Tenant app layout (not one long page): tabs at the bottom, each its own screen ----------
+  // Home: what's due and Pay, then Request a repair and Message the office. Repairs, Messages and Account are their own tabs.
+  const TAB_IC = {
+    home: '<path d="M4 11.2 12 4.5l8 6.7V20h-5.5v-5.5h-5V20H4z"/>',
+    repairs: '<path d="M14.6 4.2a4.4 4.4 0 0 0-4.9 5.9l-5.6 5.6a1.9 1.9 0 0 0 2.7 2.7l5.6-5.6a4.4 4.4 0 0 0 5.9-4.9l-2.7 2.7-2.4-.5-.5-2.4z"/>',
+    messages: '<path d="M4.5 5.5h15v10.5H10l-4.5 3.5v-3.5h-1z"/>',
+    account: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.4 3.8-5.3 7-5.3s6 1.9 7 5.3"/>'
+  };
+  const TABS = [["", "Home", "home"], ["repairs", "Repairs", "repairs"], ["messages", "Messages", "messages"], ["account", "Account", "account"]];
+  (function appLayout() {
+    const home = document.getElementById("v-home"), cols = home && home.querySelector(".cols");
+    if (!cols) return;
+    const main = document.createElement("div"); main.className = "home1 ptab"; main.dataset.tab = "";
+    main.append(document.getElementById("due"));
+    const next = document.createElement("section"); next.className = "next";
+    const rp = document.getElementById("q-repair"); rp.className = "btn btn-line next-rep"; rp.textContent = "Request a repair";
+    const rpl = document.createElement("p"); rpl.className = "next-l"; rpl.textContent = "Something broken? Tell us and add photos.";
+    const ms = document.getElementById("q-msg"); ms.className = "link next-msg"; ms.textContent = `Message ${BRAND.short || BRAND.name}`;
+    next.append(rp, rpl, ms); main.append(next);
+    const q = document.getElementById("quick"); if (q) { q.hidden = true; main.append(q); }
+    const panel = (tab, title, ids) => {
+      const p = document.createElement("div"); p.className = "home1 ptab ptab-list"; p.dataset.tab = tab; p.hidden = true;
+      const h = document.createElement("h1"); h.className = "ptab-h"; h.textContent = title; p.append(h);
+      for (const id of ids) { const t = document.getElementById(id); if (t) p.append(t); }
+      return p;
+    };
+    const rep = panel("repairs", "Repairs", ["t-repairs"]);
+    const rb = document.createElement("button"); rb.type = "button"; rb.className = "btn btn-line ptab-new"; rb.textContent = "Request a repair";
+    rb.addEventListener("click", () => { const f = document.getElementById("rep-form"); if (f) { f.hidden = false; const d = document.getElementById("rep-done"); if (d) d.hidden = true; const tx = document.getElementById("rep-text"); if (tx) tx.focus(); } });
+    rep.querySelector(".ptab-h").after(rb);
+    const rf = rep.querySelector("#rep-form"), rd = rep.querySelector("#rep-done"), ro = rep.querySelector("#rep-open");
+    if (rf) { const box = document.createElement("article"); box.className = "tile rep-box";
+      const bk = document.createElement("a"); bk.href = "#repairs"; bk.className = "back rep-back"; bk.innerHTML = '<svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg><span>Repairs</span>';
+      bk.addEventListener("click", (e) => { e.preventDefault(); rf.hidden = true; if (rd) rd.hidden = true; });
+      const bh = document.createElement("h2"); bh.className = "rep-h"; bh.textContent = "Request a repair";
+      box.append(bh, rf); if (rd) box.append(rd); rb.after(box); box.before(bk);
+      const syncBk = () => { bk.hidden = rf.hidden; bh.hidden = rf.hidden; const h1 = rep.querySelector(".ptab-h"); if (h1) h1.hidden = !rf.hidden; rep.querySelectorAll("#t-repairs, #t-building").forEach((x) => x.classList.toggle("rep-dim", !rf.hidden)); };
+      new MutationObserver(syncBk).observe(rf, { attributes: true, attributeFilter: ["hidden"] }); syncBk();
+      const sync = () => { box.hidden = rf.hidden && (!rd || rd.hidden); rb.hidden = !rf.hidden; }; sync();
+      new MutationObserver(sync).observe(rf, { attributes: true, attributeFilter: ["hidden"] }); if (rd) new MutationObserver(sync).observe(rd, { attributes: true, attributeFilter: ["hidden"] }); }
+    if (ro) ro.hidden = true;
+    const rh = rep.querySelector("#t-repairs > h2"); if (rh) rh.textContent = "Your requests";
+    // Your building: common-area repairs (Dec 17).
+    const yb = document.createElement("article"); yb.className = "tile"; yb.id = "t-building"; yb.hidden = true;
+    yb.innerHTML = '<h2>Your building</h2><p class="muted yb-lead">Repairs we already know about in shared spaces. If one affects you too, tap Me too instead of sending a new request.</p><ul class="list" id="b-tickets"></ul>';
+    rep.append(yb);
+    const acct = panel("account", "Account", ["t-howpay", "t-activity", "t-me", "t-lease", "t-docs"]);
+    const so = document.createElement("button"); so.type = "button"; so.className = "btn btn-line ptab-out"; so.textContent = "Sign out";
+    so.addEventListener("click", () => document.getElementById("signout").click()); acct.append(so);
+    const msgs = document.getElementById("t-msgs"); if (msgs) { msgs.hidden = true; main.append(msgs); }   // the Messages tab is the thread
+    cols.replaceWith(main); main.after(rep, acct);
+    const bar = document.createElement("nav"); bar.className = "ptabs"; bar.setAttribute("aria-label", "Rent portal"); bar.hidden = true;
+    bar.innerHTML = TABS.map(([h, label, ic]) => `<a class="ptab-a" href="#${h}" data-tab="${h}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_IC[ic]}</svg><span>${label}</span></a>`).join("");
+    const top = document.querySelector(".frame > header.top"); if (top) top.after(bar); else document.body.append(bar); document.body.classList.add("has-ptabs");
+    rp.addEventListener("click", (e) => { e.stopImmediatePropagation(); location.hash = "repairs"; setTimeout(() => { const f = document.getElementById("rep-form"); if (f) { f.hidden = false; const d = document.getElementById("rep-done"); if (d) d.hidden = true; const tx = document.getElementById("rep-text"); if (tx) tx.focus({ preventScroll: true }); } }, 60); }, true);
+  })();
+  function markTab(tab) {
+    document.querySelectorAll(".ptab").forEach((p) => { p.hidden = p.dataset.tab !== tab; });
+    document.querySelectorAll(".ptab-a").forEach((a) => { const on = a.dataset.tab === tab; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const g = document.querySelector("#v-home .greet"), al = document.getElementById("alerts");
+    if (g) g.hidden = tab !== ""; document.body.dataset.ptab = tab;
+  }
+
   async function api(method, path, data) {
     if (DEMO) return demoApi(method, path, data);
     if (PREVIEW && method !== "GET") throw new Error("This is a preview. Buttons are off.");
@@ -48,22 +112,57 @@
   }
 
   // ---------- Views ----------
-  const views = ["login", "sent", "auth", "home", "thread"];
+  const views = ["login", "sent", "auth", "home", "thread", "profile", "invite"];
   function show(v) {
     $("#loading").hidden = true;
     views.forEach((n) => ($(`#v-${n}`).hidden = n !== v));
     $("#signout").hidden = v !== "home" && v !== "thread";
+    const pb = document.querySelector(".ptabs"); if (pb && v !== "home" && v !== "thread") pb.hidden = true;
     window.scrollTo(0, 0);
   }
   // The messages thread is its own view (#messages); everything else is home.
   function route() {
     if (!me) return;
-    if (location.hash === "#messages") { show("thread"); loadThread(); }
-    else { show("home"); }
+    // First sign-in: the tenant confirms their details once, before anything else (never in a staff preview).
+    // no forced details screen at first sign-in; tenants see and change their details in Account.
+    if (PROFILE_GATE && PROFILE_ON && me.profile && me.profile.needed && !PREVIEW) { const pb = document.querySelector(".ptabs"); if (pb) pb.hidden = true; show("profile"); fillProfile(me.profile.prefill || {}); return; }
+    const tab = location.hash.slice(1);
+    const bar = document.querySelector(".ptabs"); if (bar) bar.hidden = false;
+    if (tab === "messages") { show("thread"); loadThread(); markTab("messages"); }
+    else { show("home"); markTab(tab === "repairs" || tab === "account" ? tab : ""); }
   }
   addEventListener("hashchange", route);
 
+  // Personal invite link: building and unit, then a code to the email on file (or one they type), then the details screen.
+  let ivTok = "";
+  async function startInvite() {
+    ivTok = location.hash.slice(1); history.replaceState(null, "", "/"); show("invite");
+    try { const o = await api("POST", "/tapi/invite/open", { token: ivTok });
+      $("#iv-where").textContent = `${o.street} · ${o.unit}`;
+      if (o.email_hint) $("#iv-lead").textContent = `We'll email a 6-digit code to ${o.email_hint} to make sure it's you.`;
+      else { $("#iv-lead").textContent = "Enter your email and we'll send you a 6-digit code. You'll use this email to sign in."; $("#iv-email-f").hidden = false; }
+    } catch (e) { $("#iv-title").textContent = "This link has expired"; $("#iv-where").textContent = ""; $("#iv-send").hidden = true; $("#iv-err").textContent = e.message;
+      const m = el("a", "btn btn-line", ""); m.href = BRAND.phone ? `tel:${BRAND.phone.replace(/[^0-9+]/g, "")}` : "#"; m.textContent = BRAND.phone ? `Call ${BRAND.short || BRAND.name}: ${BRAND.phone}` : `Contact ${BRAND.name}`; $("#iv-err").after(m); }
+  }
+  async function ivSend() {
+    $("#iv-err").textContent = ""; const b = $("#iv-send-go"); b.disabled = true;
+    try { const o = await api("POST", "/tapi/invite/code", { token: ivTok, email: $("#iv-email").value });
+      $("#iv-send").hidden = true; $("#iv-code").hidden = false; $("#iv-sent").textContent = "We sent you a code. It works for 15 minutes."; $("#iv-dev").textContent = o.dev_code ? `Test mode, no email sent: ${o.dev_code}` : ""; $("#iv-code-in").focus(); }
+    catch (e) { $("#iv-err").textContent = e.message; }
+    b.disabled = false;
+  }
+  $("#iv-send").addEventListener("submit", (e) => { e.preventDefault(); ivSend(); });
+  $("#iv-again").addEventListener("click", () => { $("#iv-code").hidden = true; $("#iv-send").hidden = false; ivSend(); });
+  $("#iv-code").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("#iv-err").textContent = ""; const b = $("#iv-code-go"); b.disabled = true;
+    try { await api("POST", "/tapi/invite/verify", { token: ivTok, email: $("#iv-email").value, code: $("#iv-code-in").value }); await load(); }
+    catch (x) { $("#iv-err").textContent = x.message; }
+    b.disabled = false;
+  });
+
+
   async function start() {
+    if (location.pathname === "/invite") { startInvite(); return; }
     if (location.pathname === "/auth") {
       const tok = location.hash.slice(1);
       history.replaceState(null, "", "/");
@@ -79,6 +178,62 @@
     if (!me) { show("login"); return; }
     render(); route();
   }
+
+  // ---------- First sign-in profile ----------
+  // On once the CMO has checked the screen's words (Dec 17); ?demo=profile shows it on previews.
+  const PROFILE_ON = true;
+  const PROFILE_GATE = false;
+  let pfFilled = false;
+  function adultRow(a = {}) {
+    const row = el("div", "pf-adult");
+    const n = el("input"); n.placeholder = "Name"; n.value = a.name || ""; n.setAttribute("aria-label", "Name");
+    const p = el("input"); p.type = "tel"; p.inputMode = "tel"; p.placeholder = "Phone"; p.value = a.phone || ""; p.setAttribute("aria-label", "Phone");
+    const x = el("button", "link pf-x", "Remove"); x.type = "button"; x.addEventListener("click", () => row.remove());
+    row.append(n, p, x); $("#pf-adults").append(row);
+  }
+  function fillProfile(p) {
+    if (pfFilled) return; pfFilled = true;
+    const v = (id, x) => { $(id).value = x || ""; };
+    v("#pf-first", p.legal_first); v("#pf-last", p.legal_last); v("#pf-pref", p.preferred); v("#pf-dob", p.dob); v("#pf-email", p.email); v("#pf-phone", p.phone);
+    v("#pf-em-name", p.em_name); v("#pf-em-rel", p.em_rel); v("#pf-em-phone", p.em_phone);
+    (p.adults || []).forEach(adultRow);
+    if (p.vehicle) { v("#pf-v-make", p.vehicle.make); v("#pf-v-color", p.vehicle.color); v("#pf-v-plate", p.vehicle.plate); }
+  }
+  $("#pf-add-adult").addEventListener("click", () => adultRow());
+  // Account > My details: reopen the same screen with what they confirmed, to change anything ("change these anytime in Account").
+  let pfEditing = false;
+  function editProfile() {
+    const c0 = me.contact || {};
+    pfFilled = false; $("#pf-adults").textContent = ""; fillProfile((me.profile && (me.profile.data || me.profile.prefill)) || { email: c0.email, phone: c0.phone, em_name: c0.emergency_name, em_phone: c0.emergency_phone });
+    const d = (me.profile && me.profile.data) || {};
+    const setR = (n, v) => { if (v === true || v === false) { const r = document.querySelector(`input[name="${n}"][value="${v ? "yes" : "no"}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event("change")); } } };
+    setR("pf-texts", d.texts_ok); setR("pf-pets", d.pets); $("#pf-pet-type").value = d.pets_type || "";
+    // The legal name is the one on the lease; changing it goes through "Request a name change" so the office updates the lease too.
+    const ln = ((me.tenant && me.tenant.name) || "").trim().split(/\s+/);
+    if (ln[0]) { $("#pf-first").value = ln.slice(0, -1).join(" ") || ln[0]; $("#pf-last").value = ln.length > 1 ? ln[ln.length - 1] : ""; }
+    $("#pf-first").readOnly = $("#pf-last").readOnly = true; $("#pf-legal-note").hidden = false;
+    document.querySelector("#v-profile .hello").textContent = "Your details"; $("#pf-lead").textContent = "Change anything that's out of date, then save.";
+    $("#pf-cancel").hidden = false; pfEditing = true; $("#pf-go").textContent = "Save";
+    const pb = document.querySelector(".ptabs"); if (pb) pb.hidden = true; show("profile");
+  }
+  $("#pf-cancel").addEventListener("click", () => { pfEditing = false; $("#pf-cancel").hidden = true; route(); });
+  document.querySelectorAll('input[name="pf-pets"]').forEach((r) => r.addEventListener("change", () => { document.querySelector(".pf-pet-type").hidden = r.value !== "yes" || !r.checked; }));
+  $("#pf-form").addEventListener("submit", async (e) => {
+    e.preventDefault(); const err = $("#pf-err"), btn = $("#pf-go"); err.textContent = "";
+    const radio = (n) => { const r = document.querySelector(`input[name="${n}"]:checked`); return r ? r.value === "yes" : null; };
+    const body = {
+      legal_first: $("#pf-first").value, legal_last: $("#pf-last").value, preferred: $("#pf-pref").value, dob: $("#pf-dob").value,
+      email: $("#pf-email").value, phone: $("#pf-phone").value, texts_ok: radio("pf-texts"),
+      em_name: $("#pf-em-name").value, em_rel: $("#pf-em-rel").value, em_phone: $("#pf-em-phone").value,
+      adults: [...document.querySelectorAll(".pf-adult")].map((r) => ({ name: r.children[0].value, phone: r.children[1].value })),
+      pets: radio("pf-pets"), pets_type: $("#pf-pet-type").value,
+      vehicle: { make: $("#pf-v-make").value, color: $("#pf-v-color").value, plate: $("#pf-v-plate").value }
+    };
+    btn.disabled = true; btn.textContent = "Saving…";
+    try { await api("POST", "/tapi/profile/confirm", body); const back = pfEditing ? "account" : ""; me.profile = { needed: false }; pfEditing = false; $("#pf-cancel").hidden = true; location.hash = back; await load(); }
+    catch (x) { err.textContent = x.message; }
+    btn.disabled = false; btn.textContent = pfEditing ? "Save" : "Save and continue";
+  });
 
   // ---------- Sign in ----------
   $("#login-form").addEventListener("submit", async (ev) => {
@@ -114,7 +269,9 @@
     const paid = m.due_cents === 0 && !m.processing_cents, clearing = m.due_cents === 0 && !!m.processing_cents;
     $("#due-paid").hidden = !paid; $("#due-amt").hidden = paid;
     if (m.due_cents > 0) {
-      $("#due-k").textContent = pastDue && m.due_cents > m.rent_cents ? "Balance due" : `${month} rent`;
+      // Part paid this month: say what's left, not "December rent $100".
+      const part = !pastDue && m.rent_cents > 0 && m.due_cents < m.rent_cents;
+      $("#due-k").textContent = pastDue && m.due_cents > m.rent_cents ? "Balance due" : part ? `Left to pay for ${month}` : `${month} rent`;
       $("#due-amt").textContent = money(m.due_cents);
       if (pastDue) {
         sub.append(el("span", "due-chip", "Past due"));
@@ -137,8 +294,10 @@
     btn.textContent = !m.payments_on ? "Online payments open soon" : m.due_cents > 0 ? `Pay ${money(m.due_cents)}` : "Make a payment";
     btn.classList.toggle("btn-mint", m.due_cents > 0 || !m.payments_on);
     btn.classList.toggle("btn-ghost-dark", m.due_cents === 0 && m.payments_on);
-    $("#due-ap").hidden = !m.payments_on;
-    $("#due-ap").textContent = m.autopay ? `Autopay is on, ${m.autopay.label.replace(/••/g, "")}` : "Autopay is off";
+    // Autopay line under Pay: on (amount and day), or one tap to turn it on. Never switched on without the tenant.
+    const dap = $("#due-ap"); dap.hidden = !m.payments_on; dap.textContent = "";
+    if (m.autopay) dap.textContent = `Autopay is on: ${money(m.rent_cents)} on the 1st`;
+    else { const b = el("button", "link due-ap-on", "Turn on autopay"); b.type = "button"; b.addEventListener("click", turnOnAutopay); dap.append(b); }
 
     // How you pay: autopay, methods, add one
     $("#t-howpay").hidden = !m.payments_on;
@@ -170,8 +329,8 @@
     const rows = [...m.history].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
     // Last three rows; the statement has everything (or, before a balance is set, "See all" opens the rest here).
     $("#stmt-link").hidden = !m.balance_set;
-    const more = $("#hist-more"); more.hidden = m.balance_set || rows.length <= 3;
-    const shown = histAll ? rows : rows.slice(0, 3);
+    const more = $("#hist-more"); more.hidden = m.balance_set || rows.length <= 2;
+    const shown = histAll ? rows : rows.slice(0, 2);
     more.textContent = histAll ? "Show fewer" : `See all ${rows.length}`; more.classList.toggle("open", histAll);
     for (const h of shown) {
       const li = el("li"); const ic = el("span", "ic");
@@ -216,11 +375,9 @@
   }
   async function loadThread() {
     let out; try { out = await api("GET", "/tapi/messages"); } catch (e) { return; }
-    const ol = $("#pm-msgs"); ol.textContent = ""; $("#pm-empty2").hidden = !!out.messages.length;
-    for (const m of out.messages.slice(-50)) {
-      const li = el("li", `pm-msg ${m.sender}`); li.append(el("p", "pm-body", m.body), el("span", "pm-meta", `${m.sender === "staff" ? `${BRAND.name}` : "You"} · ${stamp(m.created_at)}`));
-      ol.append(li);
-    }
+    const ol = $("#pm-msgs"); $("#pm-empty2").hidden = !!out.messages.length;
+    window.KHBubbles.render(ol, out.messages.slice(-50), { me: "tenant", photoBase: "/tapi/messages/photo/" });
+    requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
     if (ol.lastElementChild) ol.lastElementChild.scrollIntoView({ block: "nearest" });
   }
   const openThread = () => { location.hash = "messages"; };
@@ -228,12 +385,12 @@
   $("#msg-write").addEventListener("click", openThread);
   $("#q-msg").addEventListener("click", openThread);
   $("#th-back").addEventListener("click", (e) => { e.preventDefault(); history.length > 1 && document.referrer !== "" ? history.back() : (location.hash = ""); loadMessages(); });
+  const pmComp = window.KHBubbles.composer($("#pm-form"), $("#pm-text"), $("#pm-send"));
   $("#pm-form").addEventListener("submit", async (e) => {
     e.preventDefault(); $("#pm-err").textContent = "";
-    const btn = $("#pm-send"); btn.disabled = true; btn.textContent = "Sending…";
-    try { await api("POST", "/tapi/messages", { body: $("#pm-text").value }); $("#pm-text").value = ""; await loadThread(); loadMessages(); }
-    catch (x) { $("#pm-err").textContent = x.message; }
-    btn.disabled = false; btn.textContent = "Send message";
+    const btn = $("#pm-send"), text = $("#pm-text").value, photos = pmComp.photos(); if (!text.trim() && !photos.length) return; btn.disabled = true;
+    try { await api("POST", "/tapi/messages", { body: text, photos }); pmComp.reset(); await loadThread(); loadMessages(); }
+    catch (x) { $("#pm-err").textContent = x.message; pmComp.fit(); }
   });
   // Quick actions
   // The quick-action tile is the one way into a repair request.
@@ -267,6 +424,7 @@
   let repPhotos = [];
   async function loadTickets() {
     let out; try { out = await api("GET", "/tapi/tickets"); } catch (e) { return; }
+    bTickets = out.building || []; drawBuilding();
     const ul = $("#tickets"); ul.textContent = ""; const old = $("#tickets-old"); old.textContent = "";
     $("#tickets-empty").hidden = !!out.tickets.length;
     const done = out.tickets.filter((t) => t.status === "done");
@@ -284,6 +442,39 @@
       li.append(ic, main, right); (tk.status === "done" ? old : ul).append(li);
     }
   }
+  // Building tickets: title, where and status only; Me too instead of a duplicate request.
+  let bTickets = [];
+  const bChip = (b) => b.status === "fixed" ? ["ok", `Fixed ${b.closed ? new Date(b.closed).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}`.trim()]
+    : b.status === "scheduled" ? ["wait", `Scheduled ${new Date(b.scheduled).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`] : ["plain", "Reported"];
+  function bRow(b) {
+    const li = el("li"); const ic = el("span", "ic"); ic.innerHTML = ICON.wrench;
+    const c = bChip(b); const main = el("div", "main"); const sub = el("div", "s rep-sub"); sub.append(el("span", `chip ${c[0]}`, c[1]));
+    main.append(el("div", "t rep-sum", b.title)); if (b.area) main.append(el("div", "s b-area", b.area)); main.append(sub);
+    li.append(ic, main);
+    if (b.status !== "fixed") {
+      const m = el("button", `btn btn-line metoo${b.metoo ? " on" : ""}`); m.type = "button"; m.disabled = b.metoo;
+      const lbl = () => { m.textContent = ""; if (b.metoo) { const ic = el("span", "metoo-ck"); ic.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>'; m.append(ic, "You're added"); m.setAttribute("aria-label", "You're added"); } else m.append("Me too"); };
+      lbl();
+      m.addEventListener("click", async () => { if (b.metoo) return; m.disabled = true; try { await api("POST", "/tapi/tickets/metoo", { id: b.id }); b.metoo = true; lbl(); m.classList.add("on"); drawBuilding(); } catch (e) { m.disabled = false; } });
+      li.append(m);
+    }
+    return li;
+  }
+  function drawBuilding() {
+    const box = document.getElementById("t-building"), ul = document.getElementById("b-tickets"); if (!box || !ul) return;
+    ul.textContent = ""; bTickets.forEach((b) => ul.append(bRow(b))); box.hidden = !bTickets.length;
+    drawMatch();
+  }
+  // Starting a new request: open building repairs show first, to cut duplicates.
+  function drawMatch() {
+    let m = document.getElementById("rep-match");
+    const open = bTickets.filter((b) => b.status !== "fixed");
+    if (!m) { m = el("div", "rep-match"); m.id = "rep-match"; const f = document.getElementById("rep-form"); if (!f) return; f.prepend(m); }
+    m.textContent = ""; m.hidden = !open.length; if (!open.length) return;
+    m.append(el("p", "rep-l", "Is it one of these?"));
+    const ul = el("ul", "list"); open.forEach((b) => ul.append(bRow(b))); m.append(ul, el("p", "muted", "If not, tell us below."));
+  }
+
   $("#tickets-done").addEventListener("click", () => { const o = $("#tickets-old"); o.hidden = !o.hidden; $("#tickets-done").classList.toggle("open", !o.hidden); });
   async function shrink(file) {
     const bm = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -327,9 +518,10 @@
     const fmt = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : null);
     const mtm = L.type === "month-to-month";
     const rows = [
-      ["Tenant", L.name],
+      ...(L.business ? [["Business", L.business]] : []),
+      [L.business ? "Signed by" : "Tenant", L.name],
       ["Also on the lease", L.household.length ? L.household : null, "people"],
-      ["Home", `${L.street} · ${L.unit}`],
+      [L.business || /^suite/i.test(L.unit || "") ? "Space" : "Home", `${L.street} · ${L.unit}`],
       ["Move-in date", fmt(L.start)],
       ["Lease ends", L.end ? fmt(L.end) : mtm ? "No end date" : null],
       ["Lease type", L.type === "fixed" ? "Fixed term" : mtm ? "Month to month" : null],
@@ -352,16 +544,33 @@
   }
 
   // ---------- My contact details ----------
+  const fmtPhone = (x) => { const d = String(x || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : (x || ""); };
   function renderContact(c) {
     const dl = $("#me-dl"); dl.textContent = "";
-    for (const [k, v] of [["Phone", c.phone], ["Email for updates", c.email], ["Emergency contact", c.emergency_name ? `${c.emergency_name}${c.emergency_phone ? ` · ${c.emergency_phone}` : ""}` : ""]]) {
+    const p = (me && me.profile && (me.profile.data || me.profile.prefill)) || { email: c.email, phone: c.phone, em_name: c.emergency_name, em_phone: c.emergency_phone };
+    const yn = (x, y, nn) => (x === true ? y : x === false ? nn : "");
+    const dob = (d) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return ""; return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); };
+    const rows = p ? [
+      ["Legal name", (me.tenant && me.tenant.name) || [p.legal_first, p.legal_last].filter(Boolean).join(" ")],
+      ["Goes by", p.preferred],
+      ["Date of birth", dob(p.dob)],
+      ["Email", p.email || c.email],
+      ["Mobile", fmtPhone(p.phone || c.phone)],
+      [`Texts from ${BRAND.short || BRAND.name}`, yn(p.texts_ok, "Yes", "No")],
+      ["Emergency contact", p.em_name ? [p.em_name + (p.em_rel ? ` (${p.em_rel})` : ""), fmtPhone(p.em_phone)].filter(Boolean).join(" · ") : ""],
+      ["Lives with you", (p.adults || []).filter((a) => a && a.name).map((a) => a.name).join(", ") || (me.profile && me.profile.data ? "Just me" : "")],
+      ["Pets", p.pets === true ? (p.pets_type || "Yes") : p.pets === false ? "No pets" : ""],
+      ["Vehicle", p.vehicle ? [p.vehicle.color, p.vehicle.make, p.vehicle.plate].filter(Boolean).join(" · ") : ""]
+    ] : [["Phone", c.phone], ["Email for updates", c.email], ["Emergency contact", c.emergency_name ? `${c.emergency_name}${c.emergency_phone ? ` · ${c.emergency_phone}` : ""}` : ""]];
+    for (const [k, v] of rows) {
       const row = el("div", "lease-row"); let dd;
       if (!v) dd = el("dd", "ask", "Not added yet");
-      else { dd = el("dd"); v.split(" · ").forEach((part, i) => dd.append(el("span", "nw", (i ? " · " : "") + part))); }
+      else { dd = el("dd"); String(v).split(" · ").forEach((part, i) => dd.append(el("span", "nw", (i ? " · " : "") + part))); }
       row.append(el("dt", null, k), dd); dl.append(row);
     }
   }
-  $("#me-edit").addEventListener("click", () => {
+  $("#me-edit").addEventListener("click", (ev) => {
+    if (PROFILE_ON && me) { ev.stopImmediatePropagation(); editProfile(); return; }
     const c = me.contact || {};
     $("#me-phone").value = c.phone || ""; $("#me-email").value = c.email || ""; $("#me-ename").value = c.emergency_name || ""; $("#me-ephone").value = c.emergency_phone || "";
     $("#me-form").hidden = false; $("#me-edit").hidden = true; $("#me-done").hidden = true; $("#me-err").textContent = ""; $("#me-phone").focus();
@@ -400,6 +609,7 @@
     return false;
   }
 
+  $("#add-ap-switch").addEventListener("click", () => { const s = $("#add-ap-switch"); s.setAttribute("aria-checked", String(s.getAttribute("aria-checked") !== "true")); });
   // ---------- Autopay ----------
   $("#ap-switch").addEventListener("click", async () => {
     const sw = $("#ap-switch"), on = sw.getAttribute("aria-checked") !== "true";
@@ -492,8 +702,22 @@
     await loadStripeJs(); stripeJs = window.Stripe(me.publishable_key); return stripeJs;
   }
   let payAfterAdd = false;
+  // Turn on autopay from the home card: with a bank on file, open How you pay at the switch; with none, add one
+  // (its sheet has autopay switched on, with the line saying what the tenant agrees to).
+  function turnOnAutopay() {
+    const bank = me.methods.find((x) => x.type === "us_bank_account");
+    if (!bank) { openAdd(false); return; }
+    const d = $("#t-howpay").closest("details"); if (d) d.open = true;
+    $("#t-howpay").scrollIntoView({ behavior: "smooth", block: "start" }); $("#ap-switch").focus({ preventScroll: true });
+  }
   async function openAdd(thenPay) {
     payAfterAdd = !!thenPay;
+    // Autopay is on by default when a bank is added, unless it's already on; the tenant can switch it off here.
+    const apRow = $("#add-ap"), apSw = $("#add-ap-switch");
+    // Held until the CMO and PM have checked the consent line (Dec 17): the switch stays hidden and nothing changes.
+    apRow.hidden = !AUTOPAY_ON_ADD || !!me.autopay || !me.payments_on;
+    apSw.setAttribute("aria-checked", "true");
+    $("#add-ap-sub").textContent = `We'll take ${money(me.rent_cents)} from this bank account on the 1st of each month. Turn off any time.`;
     $("#add-h").textContent = me.cards_on ? "Add a bank account or card" : "Add a bank account";
     $("#add-err").textContent = ""; $("#add-go").disabled = true; $("#add-go").textContent = "Save";
     const pe = $("#pe"); pe.textContent = "";
@@ -526,7 +750,10 @@
           go.textContent = "Save"; go.disabled = false; return;
         }
       }
+      const had = new Set(me.methods.map((x) => x.id)), wantAp = !$("#add-ap").hidden && $("#add-ap-switch").getAttribute("aria-checked") === "true";
       close(); await load();
+      const added = me.methods.find((x) => !had.has(x.id) && x.type === "us_bank_account");
+      if (wantAp && added && !me.autopay) { try { const out = await api("POST", "/tapi/autopay", { pm: added.id }); me.autopay = out.autopay; render(); } catch (e) {} }
       if (payAfterAdd && me.methods.length) $("#pay-open").click();
     } catch (e) { err.textContent = e.message; go.disabled = false; go.textContent = "Save"; }
   });
@@ -547,6 +774,7 @@
       move_out: null, type: "month-to-month", rent_cents: 55000, deposit_cents: null }
   };
   const demoState = new URLSearchParams(location.search).get("demo");
+  if (demoState === "profile") demo.profile = { needed: true, prefill: { legal_first: "Daphnée", legal_last: "Joseph", email: "daphnee@example.com", phone: "412-555-0182", adults: [] } };
   if (demoState === "paid") { demo.due_cents = 0; demo.processing_cents = 55000; demo.history.unshift({ id: "pi_d2", on: new Date().toISOString(), amount_cents: 55000, method: "Chase ••6789", status: "processing" }); }
   if (demoState === "new") { demo.methods = []; demo.history = []; }
   if (demoState === "done") { demo.due_cents = 0; demo.processing_cents = 0; demo.autopay = { pm: "pm_demo1", label: "Chase ••6789" }; demo.history.unshift({ id: "pi_d3", on: new Date().toISOString(), amount_cents: 55000, method: "Chase ••6789", status: "succeeded", autopay: true }); }
@@ -564,7 +792,8 @@
       { id: "M1", sender: "tenant", body: "Is the water going to be off tomorrow morning?", created_at: "2026-12-04T14:10:00Z" },
       { id: "M2", sender: "staff", body: "Yes, from 9 to 11am while the plumber replaces the main valve. Sorry for the trouble.", created_at: "2026-12-04T15:02:00Z" }] };
     if (path === "/tapi/docs" && method === "GET") return { docs: demoState === "new" ? [] : [{ id: "DOC-1", title: "Lease 2026", kind: "lease", created_at: "2026-11-01T15:00:00Z" }, { id: "DOC-2", title: "Water shut-off notice, Dec 5", kind: "notice", created_at: "2026-12-04T15:00:00Z" }] };
-    if (path === "/tapi/tickets" && method === "GET") return { tickets: demoState === "new" ? [] : [
+    if (path === "/tapi/tickets/metoo") return { ok: true };
+    if (path === "/tapi/tickets" && method === "GET") return { building: [{ id: "D-B1", title: "Replace hallway light, 2nd floor", area: "Hallway", status: "scheduled", scheduled: new Date(Date.now() + 2 * 864e5).toISOString(), metoo: false }, { id: "D-B2", title: "Front door closer sticks", area: "Entry", status: "fixed", closed: new Date(Date.now() - 3 * 864e5).toISOString() }], tickets: demoState === "new" ? [] : [
       { id: "D-1", summary: "Kitchen faucet drips even when it's off", opened: "2026-12-02T15:00:00Z", status: "scheduled", scheduled: "2026-12-08T14:00:00Z" },
       { id: "D-2", summary: "Hallway light out on the second floor", opened: "2026-11-18T15:00:00Z", status: "done" }] };
     if (path === "/tapi/profile" || path === "/tapi/name-request") return { ok: true };
@@ -577,4 +806,17 @@
   }
 
   start();
+})();
+
+// Phone fields read 412-212-6677: formatted as you type a full US number and when you leave the field.
+(function () {
+  const isPhone = (el) => el && el.tagName === "INPUT" && (el.type === "tel" || /phone|mobile/i.test(el.id + " " + (el.name || "")));
+  const fmt = (v) => { const d = String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : null; };
+  const fix = (el) => { const f = fmt(el.value); if (f && f !== el.value) el.value = f; };
+  document.addEventListener("input", (e) => { if (isPhone(e.target) && e.inputType !== "deleteContentBackward") fix(e.target); });
+  document.addEventListener("focusout", (e) => { if (isPhone(e.target)) fix(e.target); });
+  const scan = () => document.querySelectorAll("input").forEach((el) => { if (isPhone(el) && document.activeElement !== el) fix(el); });
+  document.addEventListener("focusin", scan); document.addEventListener("click", () => setTimeout(scan, 0), true);
+  if (document.readyState !== "loading") setTimeout(scan, 0); else document.addEventListener("DOMContentLoaded", scan);
+  setTimeout(scan, 800); setTimeout(scan, 2000);
 })();

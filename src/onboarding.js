@@ -98,6 +98,8 @@ export async function finishOnboarding(env, id, property, unit, by) {
           updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`).bind(property, unit, d.emergency.name, d.emergency.phone || null, d.emergency.relationship || "", `tenant:${row.email}`));
     }
   }
+  // Their language, chosen on the welcome form (door notices and future messages use it).
+  if (d && ["en", "ht"].includes(d.lang)) stmts.push(env.DB.prepare(`UPDATE leases SET lang = ? WHERE property = ? AND unit = ?`).bind(d.lang, property, unit));
   await env.DB.batch(stmts);
   return true;
 }
@@ -141,7 +143,8 @@ export async function welcomeSubmit(env, b) {
   }).filter(Boolean);
   const em = { name: str(b.emergency?.name), relationship: str(b.emergency?.relationship, 60), phone: str(b.emergency?.phone, 40) };
   if (!em.name || em.phone.replace(/\D/g, "").length < 10) throw fail("Add an emergency contact with a phone number.");
-  const data = { name, dob, phone, people, emergency: em };
+  const lang = ["en", "ht"].includes(b.lang) ? b.lang : "en";
+  const data = { name, dob, phone, people, emergency: em, lang };
   const first = row.status === "sent";
   await env.DB.prepare(`UPDATE onboarding SET data = ?, status = 'submitted', submitted_at = ? WHERE id = ?`).bind(JSON.stringify(data), iso(), row.id).run();
   const to = String(env.ALERT_EMAIL || env.MAIL_REPLY_TO || "").split(",").map((x) => x.trim()).filter(Boolean);

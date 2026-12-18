@@ -16,8 +16,10 @@ import { syncUnit } from "./names.js";
 import { easternDate, balanceRows, dueCents } from "./rent.js";
 import { ledgerFor, addCharge, voidCharge, monthName } from "./ledger.js";
 import { currentStatement } from "./statements.js";
-import { thread, postMessage, docList, docFile } from "./talk.js";
-import { BRAND, foot, callOr } from "./brand.js";
+import { thread, postMessage, docList, docFile, messagePhoto } from "./talk.js";
+import { BRAND, foot, callOr, getBrand, logoResponse } from "./brand.js";
+import { profileFor, confirmProfile } from "./profile.js";
+import { lateFeeRule } from "./vendor.js";
 import { doorNotices, joinRequests, decideJoin, joinOpen, joinSubmit } from "./door.js";
 
 const SESSION_DAYS = 30;
@@ -48,7 +50,7 @@ export function isPortalHost(url, env) {
 }
 
 // ---------- Pages ----------
-const STATIC_OK = /^\/(?:pay\/[\w.-]+|icons\/[\w.-]+|theme\.js|robots\.txt)$/;
+const STATIC_OK = /^\/(?:pay\/[\w.-]+|icons\/[\w.-]+|theme\.js|bubbles\.js|robots\.txt)$/;
 const CSP = [
   "default-src 'self'", "script-src 'self' https://js.stripe.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src https://fonts.gstatic.com",
@@ -72,7 +74,7 @@ export async function portalFetch(request, env) {
   const url = new URL(request.url);
   const p = url.pathname;
   if (p === "/stripe/webhook" && request.method === "POST") return webhook(request, env);
-  // Older portal names (pay2.example.com) forward pages to the portal's address.
+  // Any older portal names listed after the first in PORTAL_HOSTS forward pages to the portal's address.
   // Only the listed old names forward; a customer's own connected address serves the portal as it is.
   const listed = String(env.PORTAL_HOSTS || "").split(",").map((x) => x.trim()).filter(Boolean), main = listed[0];
   if (main && listed.includes(url.hostname) && url.hostname !== main && (request.method === "GET" || request.method === "HEAD")) {
@@ -80,6 +82,7 @@ export async function portalFetch(request, env) {
   }
   if (p.startsWith("/oapi/")) return ownerApi(request, env, url);
   if (p.startsWith("/tapi/")) {
+    if (p === "/tapi/brand" && request.method === "GET") return json(await getBrand(env));
     try { return await tenantApi(request, env, url); }
     catch (e) {
       if (!e.public) console.log("portal error", url.pathname, e.message);
@@ -87,12 +90,13 @@ export async function portalFetch(request, env) {
     }
   }
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "not found" }, 404);
+  if (p === "/brand/logo") return logoResponse(env);
   if (STATIC_OK.test(p)) return secure(await env.ASSETS.fetch(request));
   if (p === "/welcome") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/welcome", url), request)));
   if (p === "/job") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/job", url), request)));
   if (p === "/owner") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/owner", url), request)));
   if (p === "/join") return secure(await env.ASSETS.fetch(new Request(new URL("/pay/join", url), request)));
-  if (p === "/" || p === "/auth" || p === "/index.html") {
+  if (p === "/" || p === "/auth" || p === "/invite" || p === "/index.html") {
     return secure(await env.ASSETS.fetch(new Request(new URL("/pay/", url), request)));
   }
   return secure(new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } }));
@@ -172,7 +176,7 @@ export function emailHtml(lines, button, link, after) {
 ${lines.map((l) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5">${esc(l)}</p>`).join("")}
 <p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#0F251C;color:#F1F5F1;text-decoration:none;font-weight:600;padding:14px 26px;border-radius:999px">${esc(button)}</a></p>
 ${after.map((l) => `<p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#4C5751">${esc(l)}</p>`).join("")}
-<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#9AA19B">${foot()}</p>
+<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#9AA19B">${esc(foot())}</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 // Tenant-facing words. No card or fee wording while cards are off.
@@ -334,6 +338,57 @@ async function tenantApi(request, env, url, preview = null) {
   if (!preview && route === "POST /tapi/job/note") return json(await jobUpdate(env, await body(request, url, env, 7_000_000), false));
   if (!preview && route === "POST /tapi/job/done") return json(await jobUpdate(env, await body(request, url, env, 7_000_000), true));
 
+  // ---------- Personal invite link: one link per tenant, works once, 14 days; making a new one cancels
+  // the old. The link alone never signs anyone in: a 6-digit code goes to the email on file (or one they enter when we
+  // have none), then the first sign-in details screen. Before a code is checked, the page shows only the building and unit.
+  if (!preview && route.startsWith("POST /tapi/invite/")) {
+    const b = await body(request, url, env, 600);
+    const tok = String(b.token || "");
+    const gone = () => fail(`This link has expired. Ask ${BRAND.short} for a new one.`, 410);
+    if (!/^[a-f0-9]{64}$/.test(tok)) throw gone();
+    const hash = await sha256(tok);
+    const row = await env.DB.prepare(`SELECT tenant_id FROM portal_tokens WHERE hash = ? AND kind = 'invite' AND used_at IS NULL AND expires_at > ?`).bind(hash, iso()).first();
+    if (!row || !row.tenant_id.startsWith("unit:")) throw gone();
+    const [property, unit] = decodeURIComponent(row.tenant_id.slice(5)).split("|");
+    const cur = await env.DB.prepare(`SELECT tenant FROM tenants WHERE property = ? AND unit = ?`).bind(property, unit).first();
+    if (!cur) throw gone();
+    const lz = await env.DB.prepare(`SELECT email FROM leases WHERE property = ? AND unit = ?`).bind(property, unit).first().catch(() => null);
+    const acct = await env.DB.prepare(`SELECT * FROM portal_tenants WHERE property = ? AND unit = ? AND active = 1 ORDER BY created_at LIMIT 1`).bind(property, unit).first().catch(() => null);
+    const onFile = String((acct && acct.email) || (lz && lz.email) || "").toLowerCase();
+    const hint = (e) => { const [u, d] = e.split("@"); return `${u.slice(0, 1)}•••@${d}`; };
+    if (route === "POST /tapi/invite/open") return json({ street: street(property), unit, email_hint: onFile ? hint(onFile) : null });
+    const typed = String(b.email || "").trim().toLowerCase();
+    const email = onFile || typed;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw fail("Enter your email address.");
+    if (!onFile) { const other = await env.DB.prepare(`SELECT property, unit FROM portal_tenants WHERE email = ?`).bind(email).first(); if (other && (other.property !== property || other.unit !== unit)) throw fail(`That email is already used for another home. Contact ${BRAND.name}.`); }
+    const who = `invite:${hash.slice(0, 32)}:${email}`;
+    if (route === "POST /tapi/invite/code") {
+      const code = await newCode(env, who);
+      if (!code) throw fail("We just sent a code. Check your email, or wait 15 minutes and try again.", 429);
+      const r = await sendEmail(env, { to: email, subject: `Your ${BRAND.short} code: ${code}`,
+        text: `Your code to finish setting up your ${BRAND.short} rent account is ${code}. It works for 15 minutes.\n\nDon't share this code with anyone. If you didn't ask for it, you can ignore this email.\n\n${foot()}`,
+        html: emailHtml([`Your code to finish setting up your ${BRAND.short} rent account is:`, code, "It works for 15 minutes."], "Open the rent portal", portalOrigin(env), ["Don't share this code with anyone. If you didn't ask for it, you can ignore this email."]) });
+      return json({ ok: true, ...(r.dev ? { dev_code: code } : {}) });
+    }
+    if (route === "POST /tapi/invite/verify") {
+      if (!(await useCode(env, who, String(b.code || "").replace(/\D/g, "")))) throw fail("That code isn't right or has expired. Ask for a new one.", 401);
+      const used = await env.DB.prepare(`UPDATE portal_tokens SET used_at = ? WHERE hash = ? AND used_at IS NULL`).bind(iso(), hash).run();
+      if (!used.meta.changes) throw gone();
+      let id = acct && acct.email === email ? acct.id : null;
+      if (!id) {
+        const ex = await env.DB.prepare(`SELECT id FROM portal_tenants WHERE email = ?`).bind(email).first();
+        id = ex ? ex.id : `T-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        if (!ex) await env.DB.prepare(`INSERT INTO portal_tenants (id, email, name, property, unit, created_by, invited_at) VALUES (?, ?, ?, ?, ?, 'invite-link', ?)`).bind(id, email, cur.tenant, property, unit, iso()).run();
+        else await env.DB.prepare(`UPDATE portal_tenants SET active = 1 WHERE id = ?`).bind(id).run();
+        if (!onFile) await env.DB.prepare(`UPDATE leases SET email = ? WHERE property = ? AND unit = ? AND (email IS NULL OR email = '')`).bind(email, property, unit).run().catch(() => {});
+      }
+      const session = await newToken(env, id, "session", SESSION_DAYS * 864e5);
+      await env.DB.prepare(`UPDATE portal_tenants SET last_login_at = ? WHERE id = ?`).bind(iso(), id).run();
+      return json({ ok: true }, 200, { "set-cookie": sessionCookie(session, SESSION_DAYS * 86400) });
+    }
+    throw fail("not found", 404);
+  }
+
   if (route === "POST /tapi/login") {
     const b = await body(request, url, env);
     const email = String(b.email || "").trim().toLowerCase();
@@ -451,9 +506,11 @@ async function tenantApi(request, env, url, preview = null) {
     if (!cur) throw fail(`Your account isn't linked to a current lease. Contact ${BRAND.name}.`, 409);
     if (route === "GET /tapi/messages") return json({ messages: await thread(env, t.property, t.unit, cur.tenant, preview || url.searchParams.has("peek") ? "preview" : "tenant") });
     if (route === "POST /tapi/messages") {
-      const b = await body(request, url, env, 10_000);
-      return json(await postMessage(env, { property: t.property, unit: t.unit, tenant: cur.tenant, sender: "tenant", body: b.body, by: t.email }), 201);
+      const b = await body(request, url, env, 6_000_000);
+      return json(await postMessage(env, { property: t.property, unit: t.unit, tenant: cur.tenant, sender: "tenant", body: b.body, photos: b.photos, by: t.email }), 201);
     }
+    const mp = url.pathname.match(/^\/tapi\/messages\/photo\/([0-9a-f-]{36})$/);
+    if (request.method === "GET" && mp) return messagePhoto(env, mp[1], { property: t.property, unit: t.unit, tenant: cur.tenant });
     if (route === "GET /tapi/docs") return json({ docs: await docList(env, t.property, t.unit, cur.tenant) });
     const dm = url.pathname.match(/^\/tapi\/docs\/(DOC-[A-F0-9]{8})$/);
     if (request.method === "GET" && dm) return docFile(env, dm[1], { property: t.property, unit: t.unit, tenant: cur.tenant });
@@ -467,10 +524,29 @@ async function tenantApi(request, env, url, preview = null) {
     const since = new Date(Date.now() - 120 * 864e5).toISOString();
     const { results } = await env.DB.prepare(
       `SELECT id, summary, opened_at, scheduled_start, is_open, closed_at FROM work_orders
-        WHERE property = ? AND unit = ? AND is_sample = 0 AND (is_open = 1 OR opened_at > ?) ORDER BY opened_at DESC LIMIT 20`
+        WHERE property = ? AND unit = ? AND is_sample = 0 AND kind != 'improvement' AND (is_open = 1 OR opened_at > ?) ORDER BY opened_at DESC LIMIT 20`
     ).bind(t.property, t.unit, since).all();
-    return json({ tickets: results.map((w) => ({ id: w.id, summary: w.summary.replace(/ — Entry OK if not home$/, ""), opened: w.opened_at,
-      status: !w.is_open ? "done" : w.scheduled_start ? "scheduled" : "received", scheduled: w.scheduled_start || null, closed: w.closed_at || null })) });
+    // Your building (Dec 17): common-area repairs for this building only, open or fixed in the last 14 days. Tenants see
+    // the title, where, and status; never who reported it, notes, vendor, cost or photos.
+    const fixedSince = new Date(Date.now() - 14 * 864e5).toISOString();
+    const { results: bt } = await env.DB.prepare(
+      `SELECT w.id, w.summary, w.area, w.opened_at, w.scheduled_start, w.is_open, w.closed_at,
+              EXISTS (SELECT 1 FROM ticket_metoo m WHERE m.work_order_id = w.id AND m.property = ? AND m.unit = ?) AS mine
+         FROM work_orders w WHERE w.property = ? AND w.unit = '' AND w.is_sample = 0 AND w.kind != 'improvement' AND w.tenant_hidden = 0
+          AND (w.is_open = 1 OR w.closed_at > ?) ORDER BY w.is_open DESC, w.opened_at DESC LIMIT 20`
+    ).bind(t.property, t.unit, t.property, fixedSince).all();
+    const clean = (x) => String(x).replace(/ — Entry OK if not home$/, "");
+    return json({ tickets: results.map((w) => ({ id: w.id, summary: clean(w.summary), opened: w.opened_at,
+      status: !w.is_open ? "done" : w.scheduled_start ? "scheduled" : "received", scheduled: w.scheduled_start || null, closed: w.closed_at || null })),
+      building: bt.map((w) => ({ id: w.id, title: clean(w.summary), area: w.area || "",
+        status: !w.is_open ? "fixed" : w.scheduled_start ? "scheduled" : "reported", scheduled: w.scheduled_start || null, closed: w.closed_at || null, metoo: !!w.mine })) });
+  }
+  if (route === "POST /tapi/tickets/metoo") {
+    const b = await body(request, url, env, 200);
+    const w = await env.DB.prepare(`SELECT id FROM work_orders WHERE id = ? AND property = ? AND unit = '' AND is_open = 1 AND tenant_hidden = 0 AND kind != 'improvement'`).bind(String(b.id || ""), t.property).first();
+    if (!w) throw fail("That repair is already fixed or isn't for your building.", 404);
+    await env.DB.prepare(`INSERT OR IGNORE INTO ticket_metoo (work_order_id, property, unit) VALUES (?, ?, ?)`).bind(w.id, t.property, t.unit).run();
+    return json({ ok: true });
   }
   if (route === "POST /tapi/tickets") {
     const b = await body(request, url, env, 6_000_000);
@@ -534,6 +610,19 @@ async function tenantApi(request, env, url, preview = null) {
     return json({ ok: true });
   }
 
+  if (route === "POST /tapi/profile/confirm") {
+    const b = await body(request, url, env, 8000);
+    const cur = await env.DB.prepare(`SELECT tenant FROM tenants WHERE property = ? AND unit = ?`).bind(t.property, t.unit).first();
+    if (!cur) throw fail(`Your account isn't linked to a current lease. Contact ${BRAND.name}.`, 409);
+    const out = await confirmProfile(env, t, cur.tenant, b);
+    const to = String(env.MAIL_REPLY_TO || "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (to.length && out.changed) {
+      const text = `${street(t.property)} · ${t.unit} confirmed their details in the rent portal and changed ${out.changed} from our records. Review them on the tenant's page in Keeps House.`;
+      await sendEmail(env, { to, subject: `Details to review: ${street(t.property)} · ${t.unit}`, text, html: `<p style="font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif">${esc(text)}</p>` }).catch((e) => console.log("profile alert", e.message));
+    }
+    return json({ ok: true });
+  }
+
   // A name change is a request, not an edit: it goes to the manager as a message (and email) and the manager updates the lease.
   if (route === "POST /tapi/name-request") {
     const b = await body(request, url, env, 2000);
@@ -579,13 +668,16 @@ async function tenantApi(request, env, url, preview = null) {
       name: lz?.tenant || t.name, household, street: street(t.property), unit: t.unit,
       start: lz?.lease_start || null, end: lz?.lease_end || null, move_out: lz?.move_out || null,
       type: lz?.lease_type || null, rent_cents: r.rent_cents || null, deposit_cents: lz?.deposit_cents ?? null,
-      last_month_cents: lz?.last_month_cents ?? null
+      last_month_cents: lz?.last_month_cents ?? null,
+      business: (await env.DB.prepare(`SELECT company FROM unit_facts WHERE property = ? AND unit = ?`).bind(t.property, t.unit).first().catch(() => null))?.company || null
     };
     // Contact details the tenant can update themselves (phone, email for letters, emergency contact).
     const em = await env.DB.prepare(`SELECT name, phone FROM household WHERE property = ? AND unit = ? AND role = 'emergency' LIMIT 1`).bind(t.property, t.unit).first().catch(() => null);
     const contact = { phone: lz?.phone || "", email: lz?.email || t.email, emergency_name: em?.name || "", emergency_phone: em?.phone || "" };
+    // First sign-in profile: required once, never in a staff preview (Dec 17).
+    const profile = t.id ? await profileFor(env, t, lz?.tenant || r.tenant || t.name).catch(() => ({ needed: false })) : { needed: false };
     return json({
-      tenant: { name: t.name, first: firstName(t.name), email: t.email, street: street(t.property), unit: t.unit },
+      profile, tenant: { name: t.name, first: firstName(t.name), email: t.email, street: street(t.property), unit: t.unit },
       today, rent_cents: r.rent_cents, due_cents: due, processing_cents: processing,
       paid_month_cents: r.paid_month_cents, balance_set: !!r.set,
       methods: methods.map((m) => ({ id: m.id, type: m.type, label: label(m), fee_bps: feeFor(env, m, 10000),
@@ -872,7 +964,6 @@ export async function runAutopay(env) {
   const { results } = await env.DB.prepare(`SELECT * FROM portal_tenants WHERE active = 1 AND autopay_pm IS NOT NULL AND stripe_customer IS NOT NULL`).all();
   const done = [];
   for (const t of results) {
-    // The test apartment never autopays.
     try {
       const already = await env.DB.prepare(
         `SELECT 1 FROM portal_payments WHERE tenant_id = ? AND autopay = 1 AND status IN ('processing','succeeded') AND substr(created_at, 1, 7) = ?`
@@ -898,7 +989,7 @@ export async function runAutopay(env) {
   return { done };
 }
 
-// ---------- Admin (app.example.com, behind Access) ----------
+// ---------- Admin (the staff app, behind Access) ----------
 // ---------- The iPhone app's start-up config ----------
 // api: bump when the app API changes in a way an older app must know about. logo: none yet (company logos aren't a setting).
 const appCommon = (env) => ({ api: 1, company: { name: BRAND.name, address: BRAND.address, phone: BRAND.phone, email: BRAND.email, logo: null },
@@ -928,12 +1019,26 @@ export async function portalAdmin(request, env, user, url) {
         env.DB.prepare(`SELECT * FROM portal_payouts ORDER BY arrival_date DESC LIMIT 6`)
       ]);
       return json({ tenants, payments: pays, units, leases, payouts, portal: portalOrigin(env),
-        settings: { stripe: stripeReady(env), webhook: !!env.STRIPE_WEBHOOK_SECRET, email: !!env.RESEND_API_KEY, cards: cardsOn(env), late_fees: String(env.LATE_FEES || "off") === "on",
+        settings: { stripe: stripeReady(env), webhook: !!env.STRIPE_WEBHOOK_SECRET, email: !!env.RESEND_API_KEY, cards: cardsOn(env), late_fees: (await lateFeeRule(env)).on,
           test_mode: String(env.STRIPE_PUBLISHABLE_KEY || "").startsWith("pk_test_") } });
     }
     if (route === "POST /api/portal/tenants") {
       const b = await body(request, url, env);
       return json(await addPortalTenant(env, b, user.email, b.send !== false), 201);
+    }
+    if (route === "POST /api/portal/invite-link") {
+      const b = await body(request, url, env);
+      const property = String(b.property || ""), unit = String(b.unit || "");
+      if (!(await env.DB.prepare(`SELECT 1 FROM tenants WHERE property = ? AND unit = ?`).bind(property, unit).first())) throw fail("No one lives there.", 404);
+      const key = `unit:${encodeURIComponent(`${property}|${unit}`)}`;
+      await env.DB.prepare(`DELETE FROM portal_tokens WHERE tenant_id = ? AND kind = 'invite' AND used_at IS NULL`).bind(key).run();
+      const tok = await newToken(env, key, "invite", 14 * 864e5);
+      return json({ link: `${portalOrigin(env)}/invite#${tok}`, expires_at: iso(new Date(Date.now() + 14 * 864e5)) });
+    }
+    if (route === "GET /api/portal/invite-link") {
+      const key = `unit:${encodeURIComponent(`${url.searchParams.get("property") || ""}|${url.searchParams.get("unit") || ""}`)}`;
+      const r = await env.DB.prepare(`SELECT created_at, expires_at, used_at FROM portal_tokens WHERE tenant_id = ? AND kind = 'invite' ORDER BY created_at DESC LIMIT 1`).bind(key).first();
+      return json({ last: r || null });
     }
     if (route === "GET /api/portal/statement") return statement(env, url);
     if (route === "GET /api/portal/door-notices") return await doorNotices(env, url, user.email);
@@ -956,6 +1061,7 @@ export async function portalAdmin(request, env, user, url) {
       const b = await body(request, url, env, 8000);
       if ("tenant" in b) await renameTenant(env, b, user.email);
       await saveLease(env, b, "manual", user.email);
+      if (["en", "ht"].includes(b.lang)) await env.DB.prepare(`UPDATE leases SET lang = ? WHERE property = ? AND unit = ?`).bind(b.lang, String(b.property || ""), String(b.unit || "")).run();
       return json({ ok: true });
     }
     const one = url.pathname.match(/^\/api\/portal\/tenants\/(T-[A-F0-9]{8})(\/invite)?$/);

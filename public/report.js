@@ -222,7 +222,7 @@
 
   $("#another").addEventListener("click", () => {
     $("#form").reset(); photos = []; building = null; ai = null; aiFor = ""; useAi = true;
-    $("#ai").hidden = true; $("#hint").textContent = "Say where in the unit and what you see. Claude tidies it up for the vendor.";
+    $("#ai").hidden = true; $("#hint").textContent = "Say where in the unit and what you see. We'll tidy up the wording for the vendor.";
     renderPhotos(); $("#unit-set").hidden = true;
     document.querySelectorAll("input[name=building]").forEach((i) => (i.checked = false));
     $("#done").hidden = true; $("#form").hidden = false; window.scrollTo(0, 0);

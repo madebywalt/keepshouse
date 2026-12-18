@@ -1,6 +1,7 @@
 // Keeps House ledger, Phase 1: late fees (lease Section 7), charges, credits and prepaid last month's rent.
 // Rent is added on each 1st by rent.js; everything else lives in the charges table (d1/011_charges.sql).
 // Late fees only ever run on units that have an opening balance set.
+import { lateFeeRule } from "./vendor.js";
 import { easternDate, balanceRows, rentDaysAfter, rentIn } from "./rent.js";
 
 const KINDS = new Set(["charge", "credit", "last_month"]);
@@ -14,11 +15,13 @@ const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
 // paid by the end of the 5th: 10% of that month's rent on the 6th, then $10 for each later day it starts unpaid,
 // all of that month's late fees together never more than 20% of the rent. Accrual stops the day the rent is paid,
 // and a bank payment counts from the day the tenant started it, not the day it cleared.
-export function lateFeeFor(rentCents, extraDays) {
+export function lateFeeFor(rentCents, extraDays, rule = SECTION7) {
   if (!(rentCents > 0) || extraDays < 0) return 0;
-  const first = Math.round(rentCents * 0.10), cap = Math.round(rentCents * 0.20);
-  return Math.min(cap, first + 1000 * extraDays);
+  const first = rule.first.type === "flat" ? Math.round(rule.first.value * 100) : Math.round(rentCents * rule.first.value / 100);
+  const cap = rule.cap.type === "none" ? Infinity : rule.cap.type === "flat" ? Math.round(rule.cap.value * 100) : Math.round(rentCents * rule.cap.value / 100);
+  return Math.min(cap, first + (rule.daily_cents || 0) * extraDays);
 }
+const SECTION7 = { grace_days: 5, first: { type: "pct", value: 10 }, daily_cents: 1000, cap: { type: "pct", value: 20 } };
 
 const DAY = 864e5;
 const addDays = (ymd, n) => new Date(Date.parse(ymd + "T12:00:00Z") + n * DAY).toISOString().slice(0, 10);
@@ -59,21 +62,23 @@ function rentPaidOn(ev, r, ym) {
 }
 
 // The late fee one month's rent has earned as of today (0 = none).
-export function lateFeeForMonth(ev, r, ym, today) {
-  const sixth = `${ym}-06`;
-  if (today < sixth) return 0;
+export function lateFeeForMonth(ev, r, ym, today, rule = SECTION7) {
+  const g = Math.max(0, Math.min(27, rule.grace_days ?? 5));
+  const lastOk = `${ym}-${String(Math.max(1, g)).padStart(2, "0")}`, feeDay = `${ym}-${String(g + 1).padStart(2, "0")}`;
+  if (today < feeDay) return 0;
   const paid = rentPaidOn(ev, r, ym);
-  if (paid && paid <= `${ym}-05`) return 0;
-  // Days after the 6th that started with the rent unpaid: up to today, or the day before it was paid.
+  if (paid && paid <= (g ? lastOk : `${ym}-00`)) return 0;
+  // Days after the fee day that started with the rent unpaid: up to today, or the day before it was paid.
   const last = paid && paid <= today ? addDays(paid, -1) : today;
-  return lateFeeFor(r.rent_plan ? rentIn(r.rent_plan, ym) : r.rent_cents, Math.max(0, daysBetween(sixth, last)));
+  return lateFeeFor(r.rent_plan ? rentIn(r.rent_plan, ym) : r.rent_cents, Math.max(0, daysBetween(feeDay, last)), rule);
 }
 
 // Daily at 10am Eastern. Off until LATE_FEES = "on"
 // LATE_FEES_FROM = "YYYY-MM": the first rent month that can carry a fee.
 export async function runLateFees(env, today = easternDate()) {
-  if (String(env.LATE_FEES || "off") !== "on") return { skipped: "late fees off" };
-  const from = /^\d{4}-\d{2}$/.test(env.LATE_FEES_FROM || "") ? env.LATE_FEES_FROM : today.slice(0, 7);
+  const rule = await lateFeeRule(env);   // Settings > Money > Late fees (or the install's config until saved)
+  if (!rule.on) return { skipped: "late fees off" };
+  const from = rule.from || today.slice(0, 7);
   const { rows } = await balanceRows(env);
   const { results: leases } = await env.DB.prepare(`SELECT property, unit, tenant, move_out FROM leases`).all();
   const k = (x) => `${x.property}\u0000${x.unit}`;
@@ -86,7 +91,7 @@ export async function runLateFees(env, today = easternDate()) {
     for (let ym = nextMonth(r.as_of.slice(0, 7)); ym <= today.slice(0, 7); ym = nextMonth(ym)) {
       if (ym < from) continue;
       if (L?.move_out && L.tenant === r.tenant && L.move_out < `${ym}-01`) continue;  // moved out before this month
-      const fee = lateFeeForMonth(ev, r, ym, today);
+      const fee = lateFeeForMonth(ev, r, ym, today, rule);
       const cur = await env.DB.prepare(`SELECT id, amount_cents, voided_at FROM charges WHERE property = ? AND unit = ? AND period = ? AND kind = 'late_fee'`).bind(r.property, r.unit, ym).first();
       if (cur?.voided_at) continue;                         // a waived fee stays waived
       if (!fee) {
@@ -97,7 +102,7 @@ export async function runLateFees(env, today = easternDate()) {
       if (cur) await env.DB.prepare(`UPDATE charges SET amount_cents = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`).bind(fee, cur.id).run();
       else await env.DB.prepare(`INSERT INTO charges (id, property, unit, tenant, kind, amount_cents, on_date, period, note, created_by)
                                  VALUES (?, ?, ?, ?, 'late_fee', ?, ?, ?, ?, 'late-fee job')`)
-        .bind(newId(today), r.property, r.unit, r.tenant, fee, `${ym}-06`, ym, `Late fee for ${monthName(ym)} rent`).run();
+        .bind(newId(today), r.property, r.unit, r.tenant, fee, `${ym}-${String((rule.grace_days ?? 5) + 1).padStart(2, "0")}`, ym, `Late fee for ${monthName(ym)} rent`).run();
       done.push({ property: r.property, unit: r.unit, ym, fee });
     }
   }

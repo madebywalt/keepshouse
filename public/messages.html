@@ -37,27 +37,34 @@
 <body class="tn-page bl-page ms-page">
   <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Messages</span><span class="appbar-end"></span></header>
   <main class="wrap">
-    <header class="head">
+    <header class="head ms-head">
       <h1 data-large-title>Messages</h1>
-      <p class="sub" id="sub">Loading…</p>
+      <button type="button" class="ms-compose-btn" id="ms-new" aria-label="New message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M17.6 3.6a2 2 0 0 1 2.8 2.8L12 14.8l-3.6.8.8-3.6z"/></svg></button>
     </header>
     <div class="ms">
       <section class="ms-list" id="ms-list">
-        <div class="ms-list-head"><h2 class="ms-list-t">Conversations</h2><button type="button" class="ms-new-btn" id="ms-new">New message</button></div>
-        <ul class="tlist" id="threads"></ul>
-        <p class="empty" id="threads-empty" hidden>No messages yet. Tenants can write from their rent portal, or start one with New message.</p>
+        <label class="sr" for="ms-q">Search messages</label>
+        <div class="ms-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="ms-q" type="search" placeholder="Search" autocomplete="off"></div>
+        <ul class="ms-ul" id="threads"></ul>
+        <p class="ms-empty" id="threads-empty" hidden>No messages yet. Tenants can write from their rent portal, or start one with the compose button.</p>
+        <p class="ms-empty" id="threads-load" >Loading…</p>
       </section>
       <section class="ms-thread" id="ms-thread" hidden>
-        <a class="bl-back" id="ms-back" href="/messages"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg><span>All messages</span></a>
-        <h2 class="ms-who" id="ms-who"></h2>
-        <p class="sub" id="ms-where"></p>
+        <header class="ms-th-head">
+          <a class="ms-th-back" id="ms-back" href="/messages" aria-label="All messages"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg></a>
+          <span class="ms-av ms-av-sm" id="ms-av" aria-hidden="true"></span>
+          <div class="ms-th-id"><a class="ms-who" id="ms-who" href="#"></a><span class="ms-where" id="ms-where"></span></div>
+        </header>
         <ol class="ms-msgs" id="ms-msgs"></ol>
-        <form class="ms-compose" id="ms-form" novalidate>
-          <label class="sr" for="ms-text">Reply</label>
-          <textarea id="ms-text" rows="3" maxlength="4000" placeholder="Write a reply. The tenant gets it by email and in their rent portal."></textarea>
+        <div class="ms-dock">
+          <form class="ms-compose" id="ms-form" novalidate>
+            <label class="sr" for="ms-text">Message</label>
+            <textarea id="ms-text" maxlength="4000" placeholder="Message"></textarea>
+            <button type="submit" id="ms-send"></button>
+          </form>
           <p class="t-err" id="ms-err"></p>
-          <button type="submit" class="t-btn t-done" id="ms-send">Send</button>
-        </form>
+          <p class="ms-note" id="ms-note">The tenant gets it by email and in their rent portal.</p>
+        </div>
       </section>
     </div>
     <dialog class="srch ms-pick" id="ms-pick">
@@ -66,6 +73,7 @@
     </dialog>
   </main>
   <script src="buildings.js"></script>
+  <script src="bubbles.js"></script>
   <script src="messages.js"></script>
   <script src="appbar.js"></script>
   <script src="nav.js"></script>

@@ -25,7 +25,7 @@
   function render() {
     const s = data.settings;
     const setup = $("#setup"); setup.textContent = "";
-    for (const [ok, text] of [[s.stripe, s.test_mode ? "Stripe connected (test mode)" : "Stripe connected"], [s.webhook, "Stripe payment updates"], [s.email, "Sign-in emails"], [s.late_fees, "Late fees (Section 7)"]]) {
+    for (const [ok, text] of [[s.stripe, s.test_mode ? "Stripe connected (test mode)" : "Stripe connected"], [s.webhook, "Stripe payment updates"], [s.email, "Sign-in emails"]]) {
       setup.append(el("li", ok ? "ok" : "no", `${ok ? "✓" : "○"} ${text}${ok ? "" : ": not set up"}`));
     }
     const byUnit = new Map(data.tenants.map((t) => [`${t.property}|${t.unit}`, t]));
@@ -219,7 +219,6 @@
   function alertLink(link) { console.log("dev sign-in link", link); }
 
   load();
-
   // ---------- Door notices: a PDF with a code per unit ----------
   const doorForm = $("#door"), doorB = $("#door-b");
   function doorBuildings() {

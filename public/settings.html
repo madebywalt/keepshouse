@@ -35,13 +35,12 @@
   <script src="theme.js"></script>
 </head>
 <body class="st-page">
-  <header class="appbar" role="banner"><a class="appbar-back" href="/"><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Home</a><span class="appbar-title">Settings</span><span class="appbar-end"></span></header>
+  <header class="appbar" role="banner"><a class="appbar-brand" href="/" aria-label="Keeps House, home"><span class="mark" aria-hidden="true"></span>Keeps House</a><span class="appbar-title">Settings</span><span class="appbar-end"></span></header>
   <main class="wrap">
     <header class="head">
       <h1 data-large-title>Settings</h1>
       <p class="sub">How Keeps House looks and works, your account, money and hosting.</p>
     </header>
-    <nav class="pills st-tabs" id="st-tabs" aria-label="Settings sections"></nav>
     <section class="card tp-card st-card">
       <div class="tp-h"><h2 class="tp-t">Appearance</h2></div>
       <div class="tp-body">
@@ -55,15 +54,33 @@
     </section>
     <section class="card tp-card st-card" id="st-company">
       <div class="tp-h"><h2 class="tp-t">Company</h2></div>
-      <p class="st-note st-pad">Shown to tenants and vendors: in emails, the rent portal, statements and work orders.</p>
+      <p class="st-note st-pad">Shown to tenants and vendors: in emails, the rent portal, statements and work orders. The short name is used in phrases like "Message Acme".</p>
+      <div class="tp-body st-co-logo">
+        <div class="br-logo-row">
+          <div class="br-logo" id="br-logo-box" aria-hidden="true"><img id="br-logo-img" alt="" hidden><svg id="br-logo-ph" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg></div>
+          <div class="br-logo-act">
+            <label class="btn br-upload">Upload logo<input type="file" id="br-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+            <button type="button" class="btn" id="br-remove" hidden>Remove</button>
+            <p class="st-note">PNG, JPG or SVG. A square or wide logo on a clear background works best.</p>
+          </div>
+        </div>
+        <p class="t-err" id="br-err"></p>
+      </div>
       <form class="tp-body st-form" id="st-co-form" novalidate>
         <label class="field"><span>Company name</span><input id="st-co-name" autocomplete="organization" maxlength="80" required></label>
+        <label class="field"><span>Short name tenants see</span><input id="st-co-short" maxlength="30" placeholder="First word of the company name"></label>
         <label class="field"><span>Mailing address</span><input id="st-co-address" autocomplete="street-address" maxlength="160" placeholder="123 Main St, City, ST 00000"></label>
         <label class="field"><span>Phone</span><input id="st-co-phone" type="tel" autocomplete="tel" maxlength="30"></label>
         <label class="field"><span>Reply-to email</span><input id="st-co-email" type="email" autocomplete="email" maxlength="200" placeholder="Where tenant replies go"></label>
         <button class="btn btn-fill" type="submit">Save</button>
         <p class="st-note" id="st-co-msg" aria-live="polite"></p>
       </form>
+    <section class="card tp-card st-card" id="st-private">
+      <div class="tp-h"><h2 class="tp-t">Privacy</h2></div>
+      <div class="tp-body">
+        <label class="st-sw-row"><span class="tp-main">Hide sensitive information</span><input type="checkbox" class="st-sw" role="switch" id="st-private-sw" aria-describedby="st-private-note"></label>
+        <p class="st-note" id="st-private-note">Replaces money amounts, emails, phone numbers and dates of birth with dots when someone can see your screen. Tap a hidden item to show it. Saved on this device only.</p>
+      </div>
     </section>
     <section class="card tp-card st-card" id="st-role">
       <div class="tp-h"><h2 class="tp-t">How you use Keeps House</h2></div>
@@ -78,13 +95,17 @@
     </section>
     <section class="card tp-card st-card" id="st-hosting">
       <div class="tp-h"><h2 class="tp-t">Hosting</h2></div>
-      <div class="tp-body">
-        <div class="st-plans" role="radiogroup" aria-label="Hosting">
-          <button type="button" role="radio" class="st-plan" data-plan="self"><b>Host it yourself</b><span>Runs on your own Cloudflare account. Free; you pay Cloudflare directly for anything over their free tier.</span></button>
-          <button type="button" role="radio" class="st-plan" data-plan="hosted"><b>We host it</b><span>We run it for you: updates, backups and support. $29 a month for up to 20 units, then $1 a month for each unit after that. Pay for the year and get two months free. Rent goes through your own Stripe account: Stripe's processing fees are paid by you, the landlord; we add none.</span></button>
-        </div>
-      </div>
+      <div class="tp-body st-plan-now" id="st-plan-now"><p class="st-note">Loading…</p></div>
       <dl class="tp-dl" id="st-host-dl"></dl>
+    </section>
+    <section class="card tp-card st-card" id="st-export">
+      <div class="tp-h"><h2 class="tp-t">Your data</h2></div>
+      <p class="st-note st-pad">Download everything in Keeps House: buildings, units, tenants, leases, rent, payments, tickets, messages and bills, one spreadsheet file per table, in a zip. It's yours to keep or take anywhere.</p>
+      <div class="tp-body"><a class="btn" href="/api/export" download>Download your data</a></div>
+    </section>
+    <section class="card tp-card st-card" id="st-portal-setup">
+      <div class="tp-h"><h2 class="tp-t">Rent portal</h2></div>
+      <div class="tp-body"><p class="st-note st-note-top">See who's invited and signed in, and send invites and door notices.</p><a class="btn" href="/portal">Manage rent portal</a></div>
     </section>
     <section class="card tp-card st-card" id="st-portal">
       <div class="tp-h"><h2 class="tp-t">Tenant portal address</h2></div>
@@ -96,6 +117,25 @@
       <p class="st-note st-pad">Tenants pay rent through your own Stripe account, so payouts and Stripe's fees are yours; Keeps House adds no fee. Keys are set on the server, never typed into this page.</p>
       <dl class="tp-dl" id="st-stripe-dl"></dl>
       <div class="tp-body"><a class="t-btn st-ext" href="https://dashboard.stripe.com" target="_blank" rel="noopener">Open Stripe</a></div>
+    </section>
+    <section class="card tp-card st-card" id="st-late">
+      <div class="tp-h"><h2 class="tp-t">Late fees</h2></div>
+      <div class="tp-body lf">
+        <label class="st-sw-row"><span class="tp-main">Charge late fees</span><input type="checkbox" class="st-sw" role="switch" id="lf-on"></label>
+        <p class="st-note" id="lf-sum"></p>
+        <div class="lf-fields" id="lf-fields">
+        <div class="lf-grid">
+          <label class="lz-f"><span>Rent is late after the</span><select id="lf-grace"></select></label>
+          <label class="lz-f"><span>Starts with rent for</span><input type="month" id="lf-from"></label>
+          <label class="lz-f"><span>First fee</span><span class="lf-pair"><input id="lf-first" inputmode="decimal"><select id="lf-first-t"><option value="pct">% of rent</option><option value="flat">dollars</option></select></span></label>
+          <label class="lz-f"><span>Then each day it stays unpaid (optional)</span><span class="lf-money"><span class="lf-cur" aria-hidden="true">$</span><input id="lf-daily" inputmode="decimal" placeholder="0"></span></label>
+          <label class="lz-f"><span>Limit per month</span><span class="lf-pair"><input id="lf-cap" inputmode="decimal"><select id="lf-cap-t"><option value="pct">% of rent</option><option value="flat">dollars</option><option value="none">no limit</option></select></span></label>
+        </div>
+        <p class="st-note">Fees apply to rent only, not other charges. Each fee shows on the tenant's ledger as its own line. Staff can waive any fee from the tenant's page. Match the late fee terms in your leases.</p>
+        </div>
+        <p class="t-err" id="lf-err"></p>
+        <div class="lf-act"><button type="button" class="t-btn t-done" id="lf-save" hidden>Save late fees</button><span class="lf-saved" id="lf-saved" hidden>Saved</span></div>
+      </div>
     </section>
     <section class="card tp-card st-card" id="st-close">
       <div class="tp-h"><h2 class="tp-t">Monthly close</h2></div>
@@ -110,9 +150,13 @@
       <ul class="tlist st-tpls" id="tpls"></ul>
       <div class="tp-body"><button class="t-btn" type="button" id="tpl-new">New template</button></div>
     </section>
-    <section class="card tp-card st-card">
-      <div class="tp-h"><h2 class="tp-t">Office TV</h2></div>
-      <div class="tp-body"><p class="st-note">The maintenance board for the office TV. Open it on the TV's browser and leave it full screen.</p><a class="btn" href="/tv" target="_blank" rel="noopener">Open TV mode</a></div>
+    <section class="card tp-card st-card" id="st-board">
+      <div class="tp-h"><h2 class="tp-t">Repairs board for the office TV</h2></div>
+      <div class="tp-body">
+        <p class="st-note st-note-top">Shows open repair tickets on a TV and updates on its own. Open it in the TV's browser and leave it full screen.</p>
+        <a class="btn" href="/tv" target="_blank" rel="noopener">Open repairs board</a>
+        <div class="st-addr"><code id="st-board-url">/tv</code><button type="button" class="pd-copy" id="st-board-copy">Copy</button></div>
+      </div>
     </section>
     <section class="card tp-card st-card">
       <div class="tp-h"><h2 class="tp-t">Buildings shown</h2></div>
@@ -120,14 +164,24 @@
       <ul class="tp-list" id="st-bldgs"></ul>
     </section>
     <section class="card tp-card st-card">
+      <div class="tp-h"><h2 class="tp-t">About you</h2></div>
+      <div class="tp-body">
+        <div class="lf-grid">
+          <label class="lz-f"><span>Full name</span><input id="me-full" autocomplete="name" maxlength="120"></label>
+          <label class="lz-f"><span>What we call you</span><input id="me-pref" autocomplete="nickname" maxlength="60" placeholder="First name or nickname"></label>
+          <label class="lz-f"><span>Mobile</span><input id="me-phone" type="tel" autocomplete="tel" maxlength="30"></label>
+          <label class="lz-f"><span>Job title</span><input id="me-title" autocomplete="organization-title" maxlength="80" placeholder="Property manager"></label>
+        </div>
+        <p class="st-note">Only your team sees these.</p>
+        <p class="t-err" id="me-err"></p>
+        <div class="lf-act"><button type="button" class="t-btn t-done" id="me-save" hidden>Save</button><span class="lf-saved" id="me-saved" hidden>Saved</span></div>
+      </div>
+    </section>
+    </section>
+    <section class="card tp-card st-card">
       <div class="tp-h"><h2 class="tp-t">Account</h2></div>
       <dl class="tp-dl"><div class="tp-r"><dt>Signed in as</dt><dd id="st-email">…</dd></div><div class="tp-r"><dt>Sign-in</dt><dd id="st-mode">Cloudflare Access</dd></div></dl>
       <div class="tp-body"><a class="btn" id="st-signout" href="/cdn-cgi/access/logout">Sign out</a></div>
-    </section>
-    <section class="card tp-card st-card" id="st-roadmap">
-      <div class="tp-h"><h2 class="tp-t">Roadmap</h2></div>
-      <p class="st-note st-pad">See what's coming to Keeps House, suggest an idea and vote for the ones you want.</p>
-      <div class="tp-body"><a class="btn" href="https://keepshouse.com/roadmap/" target="_blank" rel="noopener">Open the roadmap</a></div>
     </section>
     <section class="card tp-card st-card" id="st-team-card" hidden>
       <div class="tp-h"><h2 class="tp-t">Team</h2></div>
@@ -141,6 +195,11 @@
         <button class="btn" type="submit">Add to team</button>
         <p class="st-note" id="st-team-msg" aria-live="polite"></p>
       </form>
+    </section>
+    <section class="card tp-card st-card" id="st-roadmap">
+      <div class="tp-h"><h2 class="tp-t">Roadmap</h2></div>
+      <p class="st-note st-pad">See what's coming to Keeps House, suggest an idea and vote for the ones you want.</p>
+      <div class="tp-body"><a class="btn" href="https://keepshouse.com/roadmap/" target="_blank" rel="noopener">Open the roadmap</a></div>
     </section>
   </main>
   <script src="buildings.js"></script>

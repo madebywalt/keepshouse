@@ -43,7 +43,7 @@ window.BUILDING_FIN = {};
 window.fmtPhone = (s) => {
   const raw = String(s || "").trim(), d = raw.replace(/\D/g, "");
   const n = d.length === 11 && d[0] === "1" ? d.slice(1) : d;
-  if (n.length === 10) return `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`;
+  if (n.length === 10) return `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`;
   if (n.length === 7) return `${n.slice(0, 3)}-${n.slice(3)}`;
   return raw;
 };
@@ -81,7 +81,7 @@ window.UT = (() => {
     const g = el("div", "ks");
     for (const x of items) {
       const t = el("div", "ks-tile"); const top = el("div", "ks-top"); top.append(el("span", "ks-label", x.label));
-      const ic = el("span", `ks-i ${x.tone || "mute"}`); ic.setAttribute("aria-hidden", "true"); ic.innerHTML = `<svg viewBox="0 0 20 20">${ICON[x.icon] || ICON.in}</svg>`; top.append(ic);
+      if (x.icon !== null) { const ic = el("span", `ks-i ${x.tone || "mute"}`); ic.setAttribute("aria-hidden", "true"); ic.innerHTML = `<svg viewBox="0 0 20 20">${ICON[x.icon] || ICON.in}</svg>`; top.append(ic); }
       t.append(top, el("span", `ks-val${x.valCls ? " " + x.valCls : ""}`, x.value), el("span", "ks-sub", x.sub || ""));
       g.append(t);
     }

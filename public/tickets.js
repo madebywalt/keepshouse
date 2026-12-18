@@ -38,7 +38,7 @@
     const days = Number.isFinite(opened) ? Math.max(0, Math.floor((Date.now() - opened) / 864e5)) : 0;
     const t = { id: String(r.id), num: r.num || null, property: r.property || "", unit: r.unit || "", summary: r.summary || "", raw: r.raw_summary || "",
       priority: RANK[r.priority] != null ? r.priority : "Normal", status: String(r.status || "New"),
-      vendor: (r.vendor || "").trim(), days, 
+      vendor: (r.vendor || "").trim(), days, kind: r.kind || "repair", area: r.area || "", hidden: !!r.tenant_hidden, metoo: r.metoo || 0,
       photos: r.photo_ids ? String(r.photo_ids).split(",") : [], notes: parseNotes(r.notes), job: r.vendor_job ? (() => { try { return JSON.parse(r.vendor_job); } catch (e) { return null; } })() : null };
     t.lane = LANES.find((l) => l.test(t)).id;
     return t;
@@ -46,7 +46,7 @@
 
   async function load() {
     try {
-      const res = await fetch("/api/work-orders", { credentials: "same-origin", cache: "no-store" });
+      const res = await fetch("/api/work-orders?all=1", { credentials: "same-origin", cache: "no-store" });
       if (!res.ok || !(res.headers.get("content-type") || "").includes("json")) throw new Error(res.status);
       tickets = (await res.json()).rows.map(normalize)
         .sort((a, b) => LANES.findIndex((l) => l.id === a.lane) - LANES.findIndex((l) => l.id === b.lane) || RANK[a.priority] - RANK[b.priority] || b.days - a.days);
@@ -58,6 +58,12 @@
 
   function render() {
     if (ONE) return renderOne();
+    const all = tickets, imp = all.filter((t) => t.kind === "improvement");
+    const repairsOnly = all.filter((t) => t.kind !== "improvement");
+    if (filter === "improvements") return renderList(imp, imp.length, true, repairsOnly.length);
+    return renderList(repairsOnly, imp.length);
+  }
+  function renderList(tickets, impCount, impMode, repairsCount) {
     const n = tickets.length;
     $("#sub").textContent = n ? `${n} open ${n === 1 ? "ticket" : "tickets"}` : "Nothing open";
     // At a glance (stat tiles), like Buildings, Tenants and Rent.
@@ -74,8 +80,8 @@
     // Pills
     const pills = $("#pills"); pills.textContent = "";
     const counts = Object.fromEntries(LANES.map((l) => [l.id, tickets.filter((t) => t.lane === l.id).length]));
-    if (filter !== "all" && !counts[filter]) filter = "all";
-    for (const [id, label, count] of [["all", "All", n], ...LANES.map((l) => [l.id, l.label, counts[l.id]])]) {
+    if (!impMode && filter !== "all" && !counts[filter]) filter = "all";
+    for (const [id, label, count] of [["all", impCount ? "Repairs" : "All", impMode ? repairsCount : n], ...(impMode ? [] : LANES).map((l) => [l.id, l.label, counts[l.id]])]) {
       if (id !== "all" && !count) continue;
       const b = el("button", `pill p-${id}`); b.type = "button";
       b.append(el("span", null, label), el("b", null, String(count)));
@@ -83,9 +89,11 @@
       b.addEventListener("click", () => { filter = id; try { sessionStorage.setItem("landlord.tickets.filter", id); } catch (e) {} render(); });
       pills.append(b);
     }
+    if (impCount) { const b = el("button", "pill p-imp"); b.type = "button"; b.append(el("span", null, "Improvements"), el("b", null, String(impCount)));
+      b.setAttribute("aria-pressed", String(filter === "improvements")); b.addEventListener("click", () => { filter = filter === "improvements" ? "all" : "improvements"; try { sessionStorage.setItem("landlord.tickets.filter", filter); } catch (e) {} render(); }); pills.append(b); }
     // List: one table per building, in the Units look.
     const list = $("#list"); list.textContent = "";
-    const shown = tickets.filter((t) => filter === "all" || t.lane === filter);
+    const shown = impMode ? tickets : tickets.filter((t) => filter === "all" || t.lane === filter);
     $("#empty").hidden = !!shown.length;
     $("#empty").textContent = "Nothing here.";
     const street = (p) => p.replace(/\s+-\s+COM$/i, ""), byB = new Map();
@@ -158,6 +166,23 @@
       const ph = card("Photos"); const g = el("div", "t-photos tp-body");
       for (const id of t.photos) { const a = el("a"); a.href = `/api/photos/${id}`; a.dataset.lightbox = "ticket"; const img = el("img"); img.src = `/api/photos/${id}`; img.alt = "Ticket photo"; img.loading = "lazy"; a.append(img); g.append(a); }
       ph.append(g); right.append(ph);
+    }
+    // Type, and for a common-area ticket: where it is and whether the building's tenants see it (Dec 17).
+    {
+      const mc = card("Type and tenants"); const b = el("div", "tp-body tk-meta"); mc.append(b);
+      const save = async (patch) => { try { await post(`/api/tickets/${t.id}/meta`, patch); Object.assign(t, patch.kind ? { kind: patch.kind } : {}, patch.area !== undefined ? { area: patch.area } : {}, patch.tenant_hidden !== undefined ? { hidden: patch.tenant_hidden } : {}); renderOne(); } catch (e) { alert(e.message); } };
+      const seg = el("div", "appear tk-kind"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", "Type");
+      for (const [v, l] of [["repair", "Repair"], ["improvement", "Improvement"]]) { const x = el("button", null, l); x.type = "button"; x.setAttribute("role", "radio"); x.setAttribute("aria-checked", String(t.kind === v)); x.addEventListener("click", () => t.kind !== v && save({ kind: v })); seg.append(x); }
+      b.append(seg, el("p", "st-note", t.kind === "improvement" ? "Improvements stay off the repairs count and the repairs board, never show to tenants, and are tagged Improvement in Books." : "Repairs count toward open repairs and show on the repairs board."));
+      if (!t.unit && t.kind !== "improvement") {
+        const area = el("select"); ["", "Hallway", "Stairs", "Entry", "Laundry", "Basement", "Outside", "Roof", "Other"].forEach((a) => area.append(new Option(a || "Where in the building?", a))); area.value = t.area;
+        area.addEventListener("change", () => save({ area: area.value }));
+        const lab = el("label", "lz-f"); lab.append(el("span", null, "Common area"), area); b.append(lab);
+        const sw = el("input"); sw.type = "checkbox"; sw.className = "st-sw"; sw.setAttribute("role", "switch"); sw.checked = !t.hidden; sw.addEventListener("change", () => save({ tenant_hidden: !sw.checked }));
+        const r = el("label", "st-sw-row"); r.append(el("span", "tp-main", "Show to the building's tenants"), sw); b.append(r);
+        b.append(el("p", "st-note", `Tenants see the title, where and the status only. ${t.metoo ? `${t.metoo} home${t.metoo === 1 ? "" : "s"} said me too.` : "No one has said me too yet."}`));
+      }
+      right.append(mc);
     }
     // Notes
     const nc = card("Notes"); const nl = el("ul", "tp-list");

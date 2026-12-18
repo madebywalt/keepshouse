@@ -2,6 +2,19 @@
    who lived there before, and its repairs. */
 (() => {
   "use strict";
+  // Move-in form in a sheet over the unit page, building and unit filled in; saving closes it and the page updates.
+  function moveInSheet(u) {
+    if (!window.TNMoveIn) { location.href = `/tenants#${encodeURIComponent(`${u.property}|${u.unit}`)}`; return; }
+    let dlg = document.getElementById("mv-dlg");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.className = "side-dlg"; dlg.id = "mv-dlg"; document.body.append(dlg); dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); }
+    dlg.textContent = "";
+    const head = document.createElement("div"); head.className = "sd-head";
+    const h = document.createElement("h2"); h.className = "sd-title"; h.textContent = "Move in"; head.append(h);
+    const x = document.createElement("button"); x.type = "button"; x.className = "sd-x"; x.textContent = "×"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", () => dlg.close()); head.append(x);
+    const body = document.createElement("div"); body.className = "sd-body";
+    body.append(window.TNMoveIn(u, () => { dlg.close(); location.reload(); }));
+    dlg.append(head, body); dlg.showModal();
+  }
   const $ = (s) => document.querySelector(s);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const street = (p) => p.replace(/\s+-\s+COM$/i, "");
@@ -50,10 +63,12 @@
     if (!u) { root.append(el("p", "empty", `This ${KIND} isn't in the directory.`)); return; }
     const f = one.facts || {};
     if (f.kind) { SUITE = f.kind === "commercial"; KIND = SUITE ? "suite" : "unit"; }
+    // Own use: no lease, a company uses the space (its own office, say), no rent; never counted as vacant.
+    const own = u.vacant && !!f.company;
     const kp = el("div", "kpis");
     kp.append(
-      kpi("Status", u.vacant ? "Vacant" : u.move_out ? "Moving out" : "Occupied", u.vacant ? (f.status === "needs_work" ? "Needs work" : "Ready to rent") : u.move_out ? `Out ${dlong(u.move_out)}` : null, u.vacant ? (f.status === "needs_work" ? "due" : "mute") : "due", null, true),
-      kpi("Rent", u.vacant ? "–" : money(u.rent_cents), null, null, u.vacant ? "No current lease" : "a month"),
+      own ? kpi("Status", "Own use", f.company, "mute", null, true) : kpi("Status", u.vacant ? "Vacant" : u.move_out ? "Moving out" : "Occupied", u.vacant ? (f.status === "needs_work" ? "Needs work" : "Ready to rent") : u.move_out ? `Out ${dlong(u.move_out)}` : null, u.vacant ? (f.status === "needs_work" ? "due" : "mute") : "due", null, true),
+      kpi("Rent", u.vacant ? "–" : money(u.rent_cents), null, null, own ? "No rent" : u.vacant ? "No current lease" : SUITE ? (window.KHRent && KHRent.perYear(u.rent_cents, f.sqft) ? `a month · ${KHRent.perYear(u.rent_cents, f.sqft)}` : "a month") : (window.KHRent && KHRent.foot(u.rent_cents, f.sqft) ? `a month · ${KHRent.foot(u.rent_cents, f.sqft)}` : "a month")),
       ...(SUITE ? [] : [kpi("Layout", beds(f.beds), null, null, baths(f.baths), true)]),
       kpi("Size", f.sqft ? `${f.sqft.toLocaleString("en-US")} sq ft` : "–", null, null, null, true)
     );
@@ -62,7 +77,12 @@
 
     // Who lives here
     const now = card(SUITE ? "Who rents here" : "Who lives here"); const nl = el("ul", "tp-list"); const li = el("li", "tp-li");
-    if (u.vacant) { const a = el("a", "tp-main tp-link"); a.href = `/tenants#${encodeURIComponent(key)}`; a.append(el("span", null, SUITE ? "No one. Move a tenant in" : "No one. Move someone in"), el("small", null, "Opens the move-in form on Tenants")); li.append(a); }
+    if (own) li.append(el("span", "tp-main", `Own use: ${f.company}`));
+    else if (u.vacant) {
+      li.append(el("span", "tp-main", "No one lives here now."));
+      const mv = el("button", "t-btn t-done tp-movein", SUITE ? "Move a tenant in" : "Move someone in"); mv.type = "button";
+      mv.addEventListener("click", () => moveInSheet(u)); li.append(mv);
+    }
     else { const a = el("a", "tp-main tp-link"); a.href = `/tenant?u=${encodeURIComponent(key)}`; a.append(el("span", null, u.tenant), [u.move_in, u.phone].some(Boolean) ? meta([u.move_in && `Since ${dlong(u.move_in)}`, u.phone && fmtPhone(u.phone)]) : el("small", null, "Open their page"));
       li.append(a); if (u.owed_cents > 0) li.append(el("span", "tp-side num bad", `Owes ${money(u.owed_cents)}`)); }
     nl.append(li); now.append(nl); left.append(now);
@@ -74,9 +94,9 @@
       about.querySelectorAll(".tp-dl, .tp-form").forEach((x) => x.remove()); edit.hidden = false;
       const dl = el("dl", "tp-dl");
       for (const [k, v] of [...(SUITE ? [] : [["Bedrooms", f.beds == null ? "–" : f.beds === 0 ? "Studio" : String(f.beds)], ["Bathrooms", f.baths == null ? "–" : String(f.baths)]]),
-        ["Square feet", f.sqft ? f.sqft.toLocaleString("en-US") : "–"], ["Market rent", f.market_rent_cents ? `${money(f.market_rent_cents)} a month` : "–"],
-        ...(u.vacant ? [["Condition", f.status === "needs_work" ? "Needs work" : "Ready to rent"], ["Asking rent", f.asking_rent_cents ? `${money(f.asking_rent_cents)} a month` : "–"], ["Empty since", f.vacant_since ? dlong(f.vacant_since) : "–"]] : []),
-        ...(f.company ? [["Company", f.company]] : []), ["Notes", f.notes || "–"]]) {
+        ["Square feet", f.sqft ? f.sqft.toLocaleString("en-US") : "–"], ["Market rent", f.market_rent_cents ? (window.KHRent ? KHRent.line(f.market_rent_cents, f.sqft, SUITE) : `${money(f.market_rent_cents)} a month`) : "–"],
+        ...(u.vacant && !own ? [["Condition", f.status === "needs_work" ? "Needs work" : "Ready to rent"], ["Asking rent", f.asking_rent_cents ? (window.KHRent ? KHRent.line(f.asking_rent_cents, f.sqft, SUITE) : `${money(f.asking_rent_cents)} a month`) : "–"], ["Empty since", f.vacant_since ? dlong(f.vacant_since) : "–"]] : []),
+        ...(f.company ? [["Business", f.company]] : []), ["Notes", f.notes || "–"]]) {
         const r = el("div", "tp-r"); r.append(el("dt", null, k), el("dd", null, v)); dl.append(r);
       }
       if (f.updated_at) { const r = el("div", "tp-r tp-r-mute"); r.append(el("dt", null, "Last edited"), el("dd", null, dlong(f.updated_at))); dl.append(r); }
@@ -90,8 +110,10 @@
         i.value = value == null ? "" : value; lab.append(i); if (opts.help) lab.append(el("small", "lz-help", opts.help)); if (opts.wide) lab.classList.add("wide"); fm.append(lab); return i; };
       const x = { ...(SUITE ? {} : { beds: inp("Bedrooms", f.beds, { help: "0 for a studio" }), baths: inp("Bathrooms", f.baths, { help: "1.5 for a half bath" }) }),
         sqft: inp("Square feet", f.sqft, { mode: "numeric" }), market: inp("Market rent ($ a month)", f.market_rent_cents == null ? "" : (f.market_rent_cents / 100).toFixed(0)),
-        company: inp("Company", f.company, { mode: "text" }),
+        company: inp("Business name (optional)", f.company, { mode: "text", help: "The business that rents or uses this space" }),
         ...(u.vacant ? { asking: inp("Asking rent ($ a month)", f.asking_rent_cents == null ? "" : (f.asking_rent_cents / 100).toFixed(0)), vacant: inp("Empty since", f.vacant_since, { date: true }) } : {}), notes: inp("Notes", f.notes, { area: true, wide: true, help: SUITE ? "Use, utilities, signage, keys, anything worth knowing" : "Appliances, parking, keys, anything worth knowing" }) };
+      // Commercial: market and asking rent can be typed as $ / sq ft / yr too.
+      if (SUITE && window.KHRent) { const s = () => x.sqft.value; const a = KHRent.attach(x.market, s); if (a && x.company) { const cl = x.company.closest("label"); if (cl) requestAnimationFrame(() => cl.after(a.wrap)); } const b = x.asking ? KHRent.attach(x.asking, s) : null; x.sqft.addEventListener("input", () => { a && a.refresh(); b && b.refresh(); }); }
       // Suggested rent under the Market rent box: HUD's fair market rent for this many bedrooms, and what similar spaces rent for here.
       const hint = el("div", "rs-hint wide"); x.company.closest("label").after(hint);
       const usd = (d) => "$" + Math.round(d).toLocaleString("en-US");
@@ -123,7 +145,7 @@
       // Empty space: ready to rent, or needs work first.
       const stl = el("label", "lz-f"); stl.append(el("span", null, "Condition")); const st = el("select");
       [["ready", "Ready to rent"], ["needs_work", "Needs work"]].forEach(([v, t]) => st.append(new Option(t, v))); st.value = f.status || "ready"; stl.append(st);
-      if (u.vacant) fm.insertBefore(stl, fm.firstChild);
+      if (u.vacant && !own) fm.insertBefore(stl, fm.firstChild);
       const err = el("p", "t-err"); const row = el("div", "tp-form-btns");
       const cancel = el("button", "t-btn", "Cancel"); cancel.type = "button"; cancel.addEventListener("click", showAbout);
       const save = el("button", "t-btn t-done", "Save"); save.type = "submit"; row.append(cancel, save); fm.append(err, row);

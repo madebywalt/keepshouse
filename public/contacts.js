@@ -8,13 +8,15 @@
   const bname = (p) => window.buildingName(p);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
   const TRADES = ["General contractor", "Plumber", "Electrician", "HVAC", "Roofer", "Handyman", "Cleaner", "Painter", "Locksmith", "Pest control", "Landscaping", "Appliance repair"];
-  let data = [], signin = null, filter = (location.hash.slice(1) && KINDS.some(([k]) => k === location.hash.slice(1))) ? location.hash.slice(1) : "all";
+  let data = [], signin = null, sugg = [], filter = (location.hash.slice(1) && KINDS.some(([k]) => k === location.hash.slice(1))) ? location.hash.slice(1) : "all";
   async function post(path, body) {
     const res = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
     const out = await res.json().catch(() => ({})); if (!res.ok) throw new Error(out.error || "Couldn't save."); return out;
   }
   async function load() {
-    try { const out = await (await fetch("/api/contacts", { credentials: "same-origin", cache: "no-store" })).json(); data = out.contacts || []; signin = out.owner_signin || null; }
+    try { const out = await (await fetch("/api/contacts", { credentials: "same-origin", cache: "no-store" })).json(); data = out.contacts || []; signin = out.owner_signin || null;
+      // Utility companies already in the books (meters, utility bills) that aren't in Contacts yet.
+      try { const r = await fetch("/api/contacts/utility-suggestions", { credentials: "same-origin", cache: "no-store" }); sugg = r.ok ? (await r.json()).suggestions || [] : []; } catch (e) { sugg = []; } }
     catch (e) { $("#sub").textContent = "Couldn't load contacts."; return; }
     render();
   }
@@ -29,11 +31,39 @@
     ]));
     const pills = $("#ct-pills"); pills.textContent = "";
     for (const [id, label, cnt] of [["all", "All", data.length], ...KINDS.map(([k, l]) => [k, l, n(k)])]) {
-      if (id !== "all" && !cnt && id !== "vendor") continue;
+      if (id !== "all" && !cnt && id !== "vendor" && !(id === "utility" && sugg.length)) continue;
       const b = el("button", "pill"); b.type = "button"; b.append(el("span", null, label), el("b", null, String(cnt)));
       b.setAttribute("aria-pressed", String(filter === id)); b.addEventListener("click", () => { filter = id; try { history.replaceState(null, "", id === "all" ? location.pathname : `#${id}`); } catch (e) {} render(); }); pills.append(b);
     }
     const list = $("#ct-list"); list.textContent = "";
+    if (sugg.length && (filter === "all" || filter === "utility")) {
+      // A suggestion card, not a list of contacts: what we found and where, then Add or dismiss (X) each one.
+      const n = sugg.length;
+      const { card, table } = UT.card(`Found ${n} possible contact${n === 1 ? "" : "s"} in your bills`, "", ["Name", "Service", "Buildings", ""], [30, 18, 36, 16]);
+      card.classList.add("ct-sugg");
+      const addOne = (sg) => post("/api/contacts/save", { kind: "utility", name: sg.name, trade: sg.trade, serves: sg.serves });
+      const head = card.querySelector(".rp-head");
+      if (n > 1) {
+        const all = el("button", "t-btn", `Add all ${n}`); all.type = "button";
+        all.addEventListener("click", async () => { all.disabled = true; all.textContent = "Adding…";
+          try { for (const sg of sugg) await addOne(sg); await load(); } catch (e) { all.disabled = false; all.textContent = `Add all ${n}`; } });
+        head.append(all);
+      }
+      head.after(el("p", "ct-sugg-q", "Add them to your contacts?"));
+      for (const sg of sugg) {
+        const tr = el("tr", "ut-row"); const td = el("td", "ct-sugg-add");
+        const b = el("button", "t-btn", "Add"); b.type = "button";
+        b.addEventListener("click", async (e) => { e.stopPropagation(); b.disabled = true; try { await addOne(sg); await load(); } catch (ex) { b.disabled = false; } });
+        const x = el("button", "ct-x"); x.type = "button"; x.setAttribute("aria-label", "Dismiss"); x.title = "Dismiss";
+        x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+        x.addEventListener("click", async (e) => { e.stopPropagation(); x.disabled = true; try { await post("/api/contacts/utility-dismiss", { name: sg.name }); await load(); } catch (ex) { x.disabled = false; } });
+        td.append(b, x);
+        tr.append(UT.two(sg.name), UT.two(sg.trade || "–"), UT.two(sg.serves.length ? sg.serves.map(bname).join(", ") : "–"), td);
+        tr.addEventListener("click", () => edit({ kind: "utility", name: sg.name, trade: sg.trade, serves: sg.serves }));
+        table.append(tr);
+      }
+      list.append(card);
+    }
     for (const [k, label] of KINDS) {
       if (filter !== "all" && filter !== k) continue;
       const cs = data.filter((c) => c.kind === k); if (!cs.length) continue;

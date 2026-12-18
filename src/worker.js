@@ -3,6 +3,11 @@
 // (signature, audience, issuer, expiry, and the email allow-list), so the data stays closed even
 // if the Access app were ever misconfigured. Static files are served by the assets binding.
 
+import { staffProfile, reviewProfile } from "./profile.js";
+import { emailIn, inboxList, decide as decidePayment, parseNotice, addNotice } from "./payinbox.js";
+import { lateFeeRule, saveLateFees, staffMe, saveStaffMe, saveBillingCycle, applyHostingCode } from "./vendor.js";
+import { exportZip } from "./export.js";
+import { billingStatus, startCheckout, finishCheckout, openPortal } from "./billing.js";
 import { ISSUES, TRADES, DEFAULT_ASSIGNEE, ISSUE_TRADE, ISSUE_KEYWORDS } from "./catalog.js";
 import { easternDate, balanceRows } from "./rent.js";
 import { portalFetch, portalAdmin, isPortalHost, runAutopay, importLeases, tenantPreview, staffAppConfig } from "./portal.js";
@@ -11,16 +16,16 @@ import { syncUnit, loadUnitRenames } from "./names.js";
 import { finAll, finWrite, buildingOwner } from "./fin.js";
 import { runLateFees } from "./ledger.js";
 import { listBuildings, saveBuilding, addSpace, removeSpace } from "./buildings.js";
-import { listContacts, saveContact, archiveContact } from "./contacts.js";
+import { listContacts, saveContact, archiveContact, utilitySuggestions, dismissUtility } from "./contacts.js";
 import { listDomains, addDomain, checkDomain, removeDomain, isCustomPortalHost } from "./domains.js";
 import { monthClose, monthCloseCsv, monthCloseSummaryCsv } from "./close.js";
 import { sendToDefaultVendor, sendToVendor, cancelVendorJob, vendorSettings, saveVendorSettings, accountRole, saveAccountRole, hostingInfo, saveHostingPlan } from "./vendor.js";
 import { currentStatement, finalStatement } from "./statements.js";
-import { thread, postMessage, inbox, docList, addDoc, docFile, removeDoc } from "./talk.js";
-import { unitOne, saveFacts, householdFor, saveHousehold, rentGrid } from "./units.js";
+import { thread, postMessage, inbox, docList, addDoc, docFile, removeDoc, markThread, messagePhoto } from "./talk.js";
+import { unitOne, saveFacts, saveCompany as saveUnitCompany, householdFor, saveHousehold, rentGrid } from "./units.js";
 import { listAlerts, addAlert, removeAlert } from "./alerts.js";
 import { roster, formerBalances, formerPayment, moveIn, moveOut, setMoveOut, previewLetter, sendLetter, saveTemplate, archiveTemplate, changeRent } from "./moves.js";
-import { loadBrand, saveCompany, BRAND } from "./brand.js";
+import { loadBrand, saveCompany, BRAND, getBrand, saveBrand, logoResponse } from "./brand.js";
 import { setupState, setSetupHidden } from "./setup.js";
 import { importTenants } from "./importer.js";
 import { signInMode, staffSession, staffAuthRoutes, teamRoutes, openPath } from "./staffauth.js";
@@ -75,6 +80,8 @@ const MAX_PHOTOS = 4;
 const MAX_PHOTO_BYTES = 1_500_000;     // per photo, after the page shrinks it; D1 rows cap at 2 MB
 const MAX_BODY_BYTES = 7_000_000;
 
+const route0 = (request, url) => `${request.method} ${url.pathname}`;
+
 export default {
   // Autopay: 14:00 UTC on the 1st (9 or 10am Eastern).
   async scheduled(event, env, ctx) {
@@ -85,9 +92,26 @@ export default {
     if (event.cron === "0 15 * * *") ctx.waitUntil(runLateFees(env));
   },
 
-  async fetch(request, env) {
+  // Payment notices emailed to the install's payments address (Email Routing → this worker).
+  async email(message, env, ctx) { try { await emailIn(message, env); } catch (e) { console.log("payment email error", e.message); } },
+
+  // Every HTML page gets its own scripts and stylesheets stamped with this deploy's version (?v=<id>), so browsers and
+  // Cloudflare's static-assets cache never serve last deploy's JS or CSS with today's page.
+  async fetch(request, env, ctx) {
     await loadBrand(env);
     await loadUnitRenames(env);
+    const res = await this.inner(request, env, ctx);
+    const v = env.CF_VERSION && env.CF_VERSION.id;
+    if (!v || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+    const stamp = (attr) => ({ element(e) {
+      const u = e.getAttribute(attr);
+      if (!u || /^(https?:)?\/\//i.test(u) || u.startsWith("data:") || !/\.(js|css)(\?|$)/.test(u)) return;
+      e.setAttribute(attr, u + (u.includes("?") ? "&" : "?") + "v=" + v.slice(0, 8));
+    } });
+    return new HTMLRewriter().on("script[src]", stamp("src")).on('link[rel="stylesheet"][href]', stamp("href")).transform(res);
+  },
+
+  async inner(request, env) {
     const url = new URL(request.url);
     // Public: the company name, address and phone for the tenant portal and vendor pages.
     if (url.pathname === "/api/brand") return Response.json(BRAND, { headers: { "cache-control": "public, max-age=300" } });
@@ -99,6 +123,21 @@ export default {
     // pay.example.com (and pay.): the tenant rent portal. Its own sign-in; none of the staff app is reachable there.
     // A customer's own portal address (Settings > Tenant portal address), once Cloudflare has connected it.
     if (isPortalHost(url, env) || await isCustomPortalHost(url, env)) return portalFetch(request, env);
+    // Anything else reaching this worker through the keepshouse.com */* route (Cloudflare for SaaS fallback,
+    // a customer address not connected yet, a stray subdomain) gets a plain 404, never the staff app.
+    if (url.hostname !== appHost(env) && !/(^|\.)(workers\.dev|localhost)$|^127\.0\.0\.1$/.test(url.hostname)) {
+      return new Response("Not found", { status: 404, headers: { "content-type": "text/plain", "x-robots-tag": "noindex" } });
+    }
+    // Payment emails handed over by the shared in.keepshouse.com router (one address per install, e.g.
+    // coterie@in.keepshouse.com). Reached only through a service binding or with the install's own secret.
+    if (url.pathname === "/brand/logo" && request.method === "GET") return logoResponse(env);
+    if (url.pathname === "/hooks/payment-email" && request.method === "POST") {
+      const secret = String(env.PAYMENTS_INGEST_SECRET || "");
+      if (!secret || request.headers.get("x-ingest-secret") !== secret) return new Response("Not found", { status: 404 });
+      try { const b = await request.json(); const n = parseNotice(b.subject || "", b.raw || "", b.date || null);
+        if (!n || !/@(?:[a-z0-9-]+\.)*(chase\.com|zellepay\.com|venmo\.com|cash\.app|square\.com|bankofamerica\.com|wellsfargo\.com|pnc\.com|citizensbank\.com|capitalone\.com)>?$/i.test(String(b.from_header || "").trim())) return json({ ok: true, skipped: true });
+        return json(await addNotice(env, n)); } catch (e) { return json({ error: "bad request" }, 400); }
+    }
     // Short-lived signed photo links for the sync job (Access bypasses /p/; the signature is the lock).
     if (url.pathname.startsWith("/p/")) return signedPhoto(url, env);
     // Staff sign-in by emailed link (no Cloudflare Access): the link routes, and every staff page needs a session.
@@ -158,8 +197,9 @@ export default {
                 (SELECT json_group_array(json_object('text', u.value, 'at', u.created_at, 'by', u.created_by)) FROM ticket_updates u
                   WHERE u.work_order_id = w.id AND u.kind = 'note' AND u.value != '') AS notes,
                 (SELECT json_object('id', j.id, 'vendor', j.vendor, 'status', j.status, 'email', j.email, 'sent_at', j.sent_at, 'seen_at', j.seen_at, 'done_at', j.done_at, 'expires_at', j.expires_at)
-                   FROM vendor_jobs j WHERE j.work_order_id = w.id AND j.status != 'cancelled' ORDER BY j.sent_at DESC LIMIT 1) AS vendor_job
-           FROM work_orders w WHERE w.is_open = 1`
+                   FROM vendor_jobs j WHERE j.work_order_id = w.id AND j.status != 'cancelled' ORDER BY j.sent_at DESC LIMIT 1) AS vendor_job,
+                w.area, w.tenant_hidden, w.kind, (SELECT COUNT(*) FROM ticket_metoo m WHERE m.work_order_id = w.id) AS metoo
+           FROM work_orders w WHERE w.is_open = 1${url.searchParams.get("all") === "1" ? "" : " AND w.kind != 'improvement'"}`
       ).all();
       return json({ email: user.email, rows: results });
     }
@@ -187,6 +227,12 @@ export default {
     if (route === "GET /api/fin/all") { const role = await accountRole(env); const all = await finAll(env); if (role === "manager") all.loans = []; all.role = role; return json(all); }
     // Contacts: vendors, owners, lenders.
     if (route === "GET /api/contacts") return json(await listContacts(env));
+    if (route === "GET /api/contacts/utility-suggestions") return json(await utilitySuggestions(env));
+    if (route === "POST /api/contacts/utility-dismiss") {
+      const [b, bad] = await readPost(request, url, 1000);
+      if (bad) return bad;
+      try { return json(await dismissUtility(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
     const ctArc = url.pathname.match(/^\/api\/contacts\/(CT-[A-Z0-9]{8})\/archive$/);
     if (request.method === "POST" && (route === "POST /api/contacts/save" || ctArc)) {
       const [b, bad] = await readPost(request, url, 6000);
@@ -232,6 +278,50 @@ export default {
       if (bad) return bad;
       try { return json(await saveHostingPlan(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
     }
+    // Payments to confirm (from emailed bank notices, or a notice pasted in).
+    if (route === "GET /api/payment-inbox") { try { return json({ ...(await inboxList(env)), address: env.PAYMENTS_ADDRESS || null }); } catch (e) { return json({ items: [], off: true }); } }
+    if (route === "POST /api/payment-inbox/decide" || route === "POST /api/payment-inbox/paste") {
+      const [b, bad] = await readPost(request, url, 60_000); if (bad) return bad;
+      try {
+        if (route.endsWith("/decide")) return json(await decidePayment(env, b, user.email));
+        const n = parseNotice(b.subject || "", b.text || "", b.date || null);
+        if (!n) return json({ error: "That doesn't look like a Zelle, Venmo or Cash App payment notice." }, 400);
+        return json(await addNotice(env, n), 201);
+      } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
+    if (route === "GET /api/settings/brand") return json(await getBrand(env));
+    if (route === "POST /api/settings/brand") {
+      const [b, bad] = await readPost(request, url, 800000); if (bad) return bad;
+      try { return json(await saveBrand(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
+    if (route === "GET /api/export") {
+      const { blob, name } = await exportZip(env, user.email);
+      return new Response(blob, { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store" } });
+    }
+    if (route === "POST /api/settings/code") {
+      const [b, bad] = await readPost(request, url, 300); if (bad) return bad;
+      try { return json(await applyHostingCode(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 400); }
+    }
+    if (route === "GET /api/settings/billing") return json(await billingStatus(env));
+    if (route === "GET /api/settings/billing/done") { try { return await finishCheckout(env, url, user); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); } }
+    if (route === "POST /api/settings/billing/checkout" || route === "POST /api/settings/billing/portal") {
+      const [b, bad] = await readPost(request, url, 300); if (bad) return bad;
+      try { return json(route.endsWith("checkout") ? await startCheckout(env, url, user, b.cycle) : await openPortal(env, url)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
+    if (route === "POST /api/settings/billing") {
+      const [b, bad] = await readPost(request, url, 500); if (bad) return bad;
+      try { return json(await saveBillingCycle(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
+    if (route === "GET /api/me") return json(await staffMe(env, user.email));
+    if (route === "POST /api/me") {
+      const [b, bad] = await readPost(request, url, 2000); if (bad) return bad;
+      try { return json(await saveStaffMe(env, user.email, b)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
+    if (route === "GET /api/settings/late-fees") return json(await lateFeeRule(env));
+    if (route === "POST /api/settings/late-fees") {
+      const [b, bad] = await readPost(request, url, 2000); if (bad) return bad;
+      try { return json(await saveLateFees(env, b, user.email)); } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
     if (route === "POST /api/settings/account") {
       const [b, bad] = await readPost(request, url, 1000);
       if (bad) return bad;
@@ -244,6 +334,17 @@ export default {
     }
     if (route === "GET /api/building/rent") return json(await rentGrid(env, String(url.searchParams.get("b") || "").trim()));
     if (route === "GET /api/units/one") return json(await unitOne(env, String(url.searchParams.get("property") || ""), String(url.searchParams.get("unit") || "")));
+    // The tenant's confirmed first sign-in profile, and marking their changes reviewed (Dec 17).
+    if (route === "GET /api/tenant/profile" || route === "POST /api/tenant/profile/review") {
+      try {
+        const p = url.searchParams.get("property") || "", u = url.searchParams.get("unit") || "";
+        const cur = await env.DB.prepare(`SELECT tenant FROM tenants WHERE property = ? AND unit = ?`).bind(p, u).first();
+        if (!cur) return json({ confirmed: false });
+        if (request.method === "GET") return json(await staffProfile(env, p, u, cur.tenant));
+        const [, bad] = await readPost(request, url, 1000); if (bad) return bad;
+        return json(await reviewProfile(env, p, u, cur.tenant, user.email));
+      } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
+    }
     // Messages with tenants, and documents shared with them.
     if (url.pathname.startsWith("/api/messages") || url.pathname.startsWith("/api/docs")) {
       try {
@@ -251,10 +352,16 @@ export default {
         const cur = async (p, u) => { const r = await env.DB.prepare(`SELECT tenant FROM tenants WHERE property = ? AND unit = ?`).bind(p, u).first(); if (!r) throw Object.assign(new Error("No one lives there."), { public: "No one lives there.", status: 404 }); return r.tenant; };
         if (route === "GET /api/messages") return json({ threads: await inbox(env) });
         if (route === "GET /api/messages/thread") { const tn = url.searchParams.get("tenant") || await cur(qp, qu); return json({ tenant: tn, messages: await thread(env, qp, qu, tn, "staff") }); }
+        if (route === "POST /api/messages/read") {
+          const [b, bad] = await readPost(request, url, 1000); if (bad) return bad;
+          return json(await markThread(env, String(b.property || ""), String(b.unit || ""), await cur(String(b.property || ""), String(b.unit || "")), !!b.read));
+        }
+        const smp = url.pathname.match(/^\/api\/messages\/photo\/([0-9a-f-]{36})$/);
+        if (request.method === "GET" && smp) return messagePhoto(env, smp[1]);
         if (route === "POST /api/messages") {
-          const [b, bad] = await readPost(request, url, 10_000); if (bad) return bad;
+          const [b, bad] = await readPost(request, url, 6_000_000); if (bad) return bad;
           const tn = await cur(String(b.property || ""), String(b.unit || ""));
-          return json(await postMessage(env, { property: b.property, unit: b.unit, tenant: tn, sender: "staff", body: b.body, by: user.email,
+          return json(await postMessage(env, { property: b.property, unit: b.unit, tenant: tn, sender: "staff", body: b.body, photos: b.photos, by: user.email,
             origin: `https://${(env.PORTAL_HOSTS || "pay.example.com").split(",")[0].trim()}` }), 201);
         }
         if (route === "GET /api/docs") return json({ docs: await docList(env, qp, qu, await cur(qp, qu)) });
@@ -285,7 +392,7 @@ export default {
     }
     const MOVES = { "POST /api/moves/in": moveIn, "POST /api/moves/notice": setMoveOut, "POST /api/moves/out": moveOut, "POST /api/moves/former-payment": formerPayment,
       "POST /api/letters/preview": (e, b) => previewLetter(e, b), "POST /api/letters/send": sendLetter, "POST /api/letters/templates": saveTemplate,
-      "POST /api/units/facts": saveFacts, "POST /api/household": saveHousehold, "POST /api/alerts": addAlert, "POST /api/rent/change": changeRent };
+      "POST /api/units/facts": saveFacts, "POST /api/units/company": saveUnitCompany, "POST /api/household": saveHousehold, "POST /api/alerts": addAlert, "POST /api/rent/change": changeRent };
     const ob = url.pathname.match(/^\/api\/onboarding(?:\/(OB-[A-F0-9]{8})\/(resend|cancel))?$/);
     if (request.method === "POST" && ob) {
       const [b, bad] = await readPost(request, url, 4000);
@@ -333,7 +440,7 @@ export default {
       } catch (e) { return json({ error: e.public || e.message }, e.status || 500); }
     }
     if (route === "GET /api/settings/vendors") return json(await vendorSettings(env));
-    const tAct = url.pathname.match(/^\/api\/tickets\/([A-Za-z0-9-]{1,40})\/(done|reopen|priority|notes|edit)$/);
+    const tAct = url.pathname.match(/^\/api\/tickets\/([A-Za-z0-9-]{1,40})\/(done|reopen|priority|notes|edit|meta)$/);
     if (request.method === "POST" && tAct) return ticketAction(request, env, user, url, tAct[1], tAct[2]);
     if (route === "GET /api/tenants") return listTenants(env);
     if (route === "GET /api/balances") return listBalances(env);
@@ -787,6 +894,23 @@ async function ticketAction(request, env, user, url, id, action) {
     return json({ id, priority: p });
   }
 
+  // Type (repair or improvement), and for a common-area ticket where it is and whether tenants see it (Dec 17).
+  if (action === "meta") {
+    const w = await env.DB.prepare(`SELECT id, unit, area, tenant_hidden, kind FROM work_orders WHERE id = ?`).bind(id).first();
+    if (!w) return json({ error: "not found" }, 404);
+    const AREAS = ["", "Hallway", "Stairs", "Entry", "Laundry", "Basement", "Outside", "Roof", "Other"];
+    const kind = ["repair", "improvement"].includes(body.kind) ? body.kind : w.kind;
+    const area = body.area === undefined ? w.area : AREAS.includes(body.area) ? body.area : w.area;
+    const hidden = body.tenant_hidden === undefined ? w.tenant_hidden : body.tenant_hidden ? 1 : 0;
+    const changed = [];
+    if (kind !== w.kind) changed.push(`type: ${kind === "improvement" ? "Improvement" : "Repair"}`);
+    if (area !== w.area) changed.push(`area: ${area || "none"}`);
+    if (hidden !== w.tenant_hidden) changed.push(hidden ? "hidden from tenants" : "shown to the building's tenants");
+    if (!changed.length) return json({ id, changed });
+    await env.DB.batch([env.DB.prepare(`UPDATE work_orders SET kind = ?, area = ?, tenant_hidden = ? WHERE id = ?`).bind(kind, area, hidden, id),
+      env.DB.prepare(`INSERT INTO ticket_updates (id, work_order_id, kind, value, created_by) VALUES (?, ?, 'note', ?, ?)`).bind(newUpdateId(), id, `Edited: ${changed.join("; ")}`, user.email)]);
+    return json({ id, changed });
+  }
   if (action === "edit") {
     // Edit the work order: title, details, space, priority, status, vendor. A note records what changed (it goes to
     // the next sync, like any note).

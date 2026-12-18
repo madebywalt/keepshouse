@@ -27,7 +27,7 @@ export async function roster(env) {
   const [{ results: units }, { results: leases }, { results: accts }, { results: past }, { results: templates }, { results: sent }, { results: facts }] = await env.DB.batch([
     env.DB.prepare(`SELECT property, unit, sort FROM units`),
     env.DB.prepare(`SELECT * FROM leases`),
-    env.DB.prepare(`SELECT property, unit, email, active, last_login_at FROM portal_tenants`),
+    env.DB.prepare(`SELECT id, property, unit, email, active, invited_at, last_login_at FROM portal_tenants`),
     env.DB.prepare(`SELECT id, property, unit, tenant, move_in, move_out, final_balance_cents FROM tenancies WHERE status = 'past' ORDER BY move_out DESC LIMIT 40`),
     env.DB.prepare(`SELECT key, name, subject, body, sort FROM email_templates WHERE archived = 0 ORDER BY sort, name`),
     env.DB.prepare(`SELECT id, property, unit, tenant, to_email, template_key, subject, sent_by, sent_at FROM tenant_emails ORDER BY sent_at DESC LIMIT 40`),
@@ -52,8 +52,9 @@ export async function roster(env) {
     return { ...u, vacant: false, tenant: r.tenant, rent_cents: r.rent_cents, next_rent: r.next_rent || null, owed_cents: r.set ? r.owed_cents : null,
       email: L?.email || a?.email || null, phone: L?.phone || null, dob: L?.dob || null, household,
       move_in: L?.lease_start || null, lease_end: L?.lease_end || null, move_out: L?.move_out || null, lease_type: L?.lease_type || "",
-      deposit_cents: L?.deposit_cents ?? null, last_month_cents: L?.last_month_cents ?? null,
-      portal: a ? (a.active ? (a.last_login_at ? "in" : "invited") : "off") : null };
+      deposit_cents: L?.deposit_cents ?? null, last_month_cents: L?.last_month_cents ?? null, lang: L?.lang || "en",
+      portal: a ? (a.active ? (a.last_login_at ? "in" : "invited") : "off") : null,
+      portal_id: a?.id || null, portal_email: a?.email || null, portal_invited_at: a?.invited_at || null, portal_last_in: a?.last_login_at || null };
   });
   return { today: easternDate(), units: list, past, former: await formerBalances(env, false), templates, sent, onboarding: await onboardingList(env) };
 }
@@ -68,8 +69,7 @@ export async function moveIn(env, b, by) {
   if (cur) throw fail(`${cur.tenant} still lives there. Move them out first.`);
   const moveIn = str(b.move_in, 10);
   if (!DATE.test(moveIn)) throw fail("Enter the move-in date.");
-  const rent = dollars(b.rent, "monthly rent", { required: true });
-  if (!rent) throw fail("Enter the monthly rent.");
+  const rent = dollars(b.rent, "monthly rent", { required: true });   // $0 is allowed: a no-charge unit
   const email = str(b.email, 200).toLowerCase();
   if (email && !EMAIL.test(email)) throw fail("Check the email address.");
   const phone = str(b.phone, 40);
@@ -270,7 +270,7 @@ function letterHtml(body) {
 <table role="presentation" width="100%" style="max-width:520px;background:#FBFAF7;border-radius:22px;padding:32px" cellpadding="0" cellspacing="0"><tr><td>
 <p style="margin:0 0 20px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7F8780">${esc(BRAND.name)}</p>
 ${paras}
-<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#9AA19B">${foot()}</p>
+<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#9AA19B">${esc(foot())}</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -312,8 +312,7 @@ export async function archiveTemplate(env, key, by) {
 export async function changeRent(env, b, by) {
   const property = str(b.property), unit = str(b.unit), effective = str(b.effective, 7);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(effective)) throw fail("Pick the month the new rent starts.");
-  const rent = dollars(b.rent, "monthly rent", { required: true });
-  if (!rent) throw fail("Enter the monthly rent.");
+  const rent = dollars(b.rent, "monthly rent", { required: true });   // $0 is allowed: a no-charge unit
   const t = await env.DB.prepare(`SELECT tenant, rent_cents FROM tenants WHERE property = ? AND unit = ?`).bind(property, unit).first();
   if (!t) throw fail("No one lives there.", 404);
   const { results: ch } = await env.DB.prepare(`SELECT effective, old_cents, new_cents FROM rent_changes WHERE property = ? AND unit = ? AND tenant = ? ORDER BY effective`)

@@ -28,6 +28,10 @@
 
       <section id="v-form" hidden>
         <div class="wc-hero">
+          <div class="wc-lang" role="radiogroup" aria-label="Language / Lang">
+            <button type="button" role="radio" data-lang="en" aria-checked="true">English</button>
+            <button type="button" role="radio" data-lang="ht" aria-checked="false">Kreyòl ayisyen</button>
+          </div>
           <p class="wc-kicker" id="wc-where"></p>
           <h1>Welcome home</h1>
           <p class="lede">A few details before you move in. It takes about 3 minutes. We use this for your lease and your online rent account.</p>
@@ -35,7 +39,7 @@
         <form id="wc-form" novalidate>
           <div class="tile wc-sec">
             <h2 class="wc-h">You</h2>
-            <label class="field"><span>Full legal name</span><input id="f-name" autocomplete="name" placeholder="First and last, as on your ID"></label>
+            <label class="field"><span>Full legal name</span><input id="f-name" autocomplete="name" aria-describedby="f-name-hint"><small class="wc-hint" id="f-name-hint">First and last, as on your ID</small></label>
             <div class="wc-two">
               <label class="field"><span>Date of birth</span><input id="f-dob" type="date" autocomplete="bday"></label>
               <label class="field"><span>Phone</span><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(412) 555-0100"></label>

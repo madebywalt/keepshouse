@@ -81,10 +81,12 @@
     if (!u || u.vacant) {
       $("#t-name").textContent = u ? `${u.unit} · Vacant` : "Not found";
       $("#sub").textContent = u ? `${street(u.property)} · no current tenant` : "This tenant isn't on the roster.";
-      const p = el("p", "empty"); const a = el("a", null, "Back to Tenants"); a.href = "/tenants"; p.append(a); root.append(p); return;
+      const p = el("p", "empty"); const a = el("a", "tp-link-btn", "Back to Tenants"); a.href = "/tenants"; p.append(a); root.append(p); return;
     }
     document.title = `${u.tenant} · Keeps House`;
-    $("#t-name").textContent = u.tenant; $("#bar-title").textContent = u.tenant;
+    $("#t-name").textContent = u.company || u.tenant; $("#bar-title").textContent = u.company || u.tenant;
+    document.querySelectorAll(".t-biz").forEach((x) => x.remove());
+    if (u.company) { const n = document.getElementById("t-name"); const sub = document.createElement("p"); sub.className = "t-biz"; sub.textContent = u.tenant; n.after(sub); }
     const sub = $("#sub"); sub.textContent = "";
     const bl = el("a", "sub-link", street(u.property)); bl.href = `/buildings?b=${encodeURIComponent(street(u.property))}`;
     const ul = el("a", "sub-link", u.unit); ul.href = `/unit?u=${encodeURIComponent(key)}`;
@@ -122,23 +124,64 @@
 
     const grid = el("div", "tp-grid"); const left = el("div", "tp-col"), right = el("div", "tp-col"); grid.append(left, right); root.append(grid);
 
+    // Rent portal: are they invited, have they signed in, and a button to send (or resend) the invite.
+    const ap = card("Rent portal"); left.append(ap);
+    const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : "");
+    const st = el("div", "tp-app"), line = el("p", "tp-app-line"), chip = el("i", "kc"), err = el("p", "tp-app-err");
+    const state = u.portal === "in" ? ["Signed in", "ok", u.portal_last_in ? `Last signed in ${day(u.portal_last_in)}.` : ""]
+      : u.portal === "invited" ? ["Invited", "due", u.portal_invited_at ? `Invite sent ${day(u.portal_invited_at)}. They haven't signed in yet.` : "They haven't signed in yet."]
+      : u.portal === "off" ? ["Turned off", "mute", "Their rent portal account is turned off."]
+      : ["Not invited", "mute", u.email ? `No invite sent yet. It goes to ${u.email}.` : "No email on file. Copy their invite link and text it to them."];
+    chip.textContent = state[0]; if (state[1]) chip.classList.add(state[1]); line.textContent = state[2];
+    st.append(chip, line); ap.append(st);
+    const send = async (b, path, body) => {
+      b.disabled = true; err.textContent = "";
+      try { await T.post(path, body); b.textContent = "Invite sent"; line.textContent = `Invite sent just now to ${body?.email || u.portal_email || u.email}.`; }
+      catch (ex) { err.textContent = ex.message; b.disabled = false; }
+    };
+    if (u.portal !== "off" && u.portal !== "in") {
+      const acts = el("div", "tp-app-acts");
+      if (u.portal_id) { const b = el("button", "t-btn", "Send the invite again"); b.type = "button"; b.addEventListener("click", () => send(b, `/api/portal/tenants/${u.portal_id}/invite`)); acts.append(b); }
+      else if (u.email) { const b = el("button", "t-btn", "Send invite"); b.type = "button"; b.addEventListener("click", () => send(b, "/api/portal/tenants", { email: u.email, name: u.tenant, property, unit })); acts.append(b); }
+      // Personal invite link (Dec 17): copy it or text it. Works once, for 14 days; a new one cancels the old.
+      const cp = el("button", "t-btn", "Copy invite link"); cp.type = "button";
+      const tx = el("a", "t-btn", "Text invite"); tx.hidden = !u.phone;
+      const note = el("p", "tp-app-line tp-app-note");
+      const make = async () => { const r = await fetch("/api/portal/invite-link", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ property, unit }) }); const o = await r.json(); if (!r.ok) throw new Error(o.error || "Couldn't make a link."); return o.link; };
+      cp.addEventListener("click", async () => {
+        cp.disabled = true; err.textContent = "";
+        try { const link = await make(); try { await navigator.clipboard.writeText(link); cp.textContent = "Link copied"; } catch (e) { note.textContent = link; cp.textContent = "Copy it from below"; }
+          note.textContent = (note.textContent && note.textContent.startsWith("http") ? note.textContent + " · " : "") + "Works once, for 14 days. Making a new link cancels this one."; }
+        catch (ex) { err.textContent = ex.message; }
+        cp.disabled = false; setTimeout(() => { cp.textContent = "Copy invite link"; }, 2500);
+      });
+      tx.addEventListener("click", async (e) => {
+        e.preventDefault(); err.textContent = "";
+        try { const link = await make(); const msg = `Hi ${(u.tenant || "").split(" ")[0]}, your rent portal is ready: ${link} It works for 14 days.`;
+          location.href = `sms:${String(u.phone).replace(/[^\d+]/g, "")}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(msg)}`; note.textContent = "Your messages app opens with the text ready; nothing sends until you press send."; }
+        catch (ex) { err.textContent = ex.message; }
+      });
+      acts.append(cp, tx);
+      if (acts.children.length) ap.append(acts, note);
+    }
+    ap.append(err);
+
     // Details: read, or edit in place.
     const editBtn = el("button", "tp-edit", "Edit"); editBtn.type = "button";
     const det = card("Details", editBtn); left.append(det);
-    const portal = { in: "Signed in", invited: "Invited, not signed in yet", off: "Turned off" }[u.portal] || "Not invited";
     const showDetails = () => {
       det.querySelectorAll(".tp-dl, .tp-form").forEach((x) => x.remove()); editBtn.hidden = false;
       const dl = el("dl", "tp-dl");
-      for (const [k, v] of [["Email", u.email || "No email on file"], ["Phone", u.phone ? fmtPhone(u.phone) : "–"], ["Date of birth", bday(u.dob)], ["Also on the lease", (u.household || []).join(", ") || "–"],
-        ["Moved in", u.move_in ? dlong(u.move_in) : "–"], ["Lease", u.lease_type === "fixed" ? `Fixed term${u.lease_end ? `, ends ${dlong(u.lease_end)}` : ""}` : u.lease_type === "month-to-month" ? "Month to month" : "–"],
-        ["Deposit", u.deposit_cents != null ? money(u.deposit_cents) : "–"], ["Prepaid last month", u.last_month_cents != null ? money(u.last_month_cents) : "–"], ["Rent portal", portal]]) {
+      for (const [k, v] of [...(u.company ? [["Business", u.company]] : []), ["Email", u.email || "No email on file"], ["Phone", u.phone ? fmtPhone(u.phone) : "–"], ["Date of birth", bday(u.dob)], ["Also on the lease", (u.household || []).join(", ") || "–"],
+        ["Language", u.lang === "ht" ? "Haitian Creole (Kreyòl)" : "English"], ["Moved in", u.move_in ? dlong(u.move_in) : "–"], ["Lease", u.lease_type === "fixed" ? `Fixed term${u.lease_end ? `, ends ${dlong(u.lease_end)}` : ""}` : u.lease_type === "month-to-month" ? "Month to month" : "–"],
+        ["Deposit", u.deposit_cents != null ? money(u.deposit_cents) : "–"], ["Prepaid last month", u.last_month_cents != null ? money(u.last_month_cents) : "–"]]) {
         const r = el("div", "tp-r");
         if (k === "Also on the lease" && (u.household || []).length) {
           // Each person opens a card with their details.
           const dd = el("dd", "tp-people");
           u.household.forEach((n) => { const b = el("button", "tp-person", n); b.type = "button"; b.addEventListener("click", () => personCard(n)); dd.append(b); });
           r.append(el("dt", null, k), dd);
-        } else r.append(el("dt", null, k), el("dd", /Deposit|Prepaid/.test(k) ? "num" : null, v));
+        } else r.append(el("dt", null, k), el("dd", /Deposit|Prepaid/.test(k) ? "num" : k === "Date of birth" && v !== "–" ? "kh-sens" : null, v));
         dl.append(r);
       }
       det.append(dl);
@@ -165,11 +208,13 @@
       const dollars = (c) => (c == null ? "" : (c / 100).toFixed(2));
       const x = {
         tenant: inp("Name", u.tenant, { wide: true }),
+        company: inp("Business name (optional)", u.company || "", { wide: true, help: "If a business rents this space" }),
         rent: inp("Monthly rent ($)", u.next_rent ? (u.next_rent.cents / 100).toFixed(2) : dollars(u.rent_cents), { decimal: true }),
         rent_from: inp("New rent starts", u.next_rent ? u.next_rent.from : nextYm(), { type: "month", help: "Months before this keep the old rent" }),
         email: inp("Email", u.email, { type: "email", wide: true }), phone: inp("Phone", u.phone, { type: "tel" }),
         dob: inp("Date of birth", u.dob, { type: "date" }),
         household: inp("Also on the lease", (u.household || []).join(", "), { help: "Comma between names" }),
+        lang: inp("Language", u.lang || "en", { options: [["en", "English"], ["ht", "Haitian Creole (Kreyòl)"]], help: "The door notice and rent portal invite use this language." }),
         lease_start: inp("Moved in", u.move_in, { type: "date" }),
         lease_type: inp("Lease type", u.lease_type || "", { options: [["month-to-month", "Month to month"], ["fixed", "Fixed term"], ["", "Not set"]] }),
         lease_end: inp("Lease ends", u.lease_end, { type: "date" }),
@@ -184,12 +229,13 @@
       f.addEventListener("submit", async (e) => {
         e.preventDefault(); err.textContent = ""; save.disabled = true; save.textContent = "Saving…";
         const b = { property, unit };
-        for (const [k, i] of Object.entries(x)) if (k !== "rent" && k !== "rent_from") b[k] = i.value;
+        for (const [k, i] of Object.entries(x)) if (k !== "rent" && k !== "rent_from" && k !== "company") b[k] = i.value;
         if (b.lease_type !== "fixed") b.lease_end = "";
         const was = u.next_rent ? u.next_rent.cents : u.rent_cents;
         const newRent = Math.round(parseFloat(String(x.rent.value).replace(/[$,\s]/g, "")) * 100);
         try {
           if (Number.isFinite(newRent) && newRent !== was) await T.post("/api/rent/change", { property, unit, rent: x.rent.value, effective: x.rent_from.value });
+          if ((x.company.value.trim() || null) !== (u.company || null)) await T.post("/api/units/company", { property, unit, company: x.company.value });
           await T.post("/api/portal/lease", b); await T.reload();
         }
         catch (ex) { err.textContent = ex.message; save.disabled = false; save.textContent = "Save"; }
@@ -200,6 +246,36 @@
     showDetails();
 
     // Activity (ledger, newest first)
+    // The tenant's first sign-in profile (Dec 17): what they confirmed, and anything they changed from our records.
+    const pf = card("Confirmed by the tenant"); pf.hidden = true; left.append(pf);
+    const LABEL = { legal_first: "First name", legal_last: "Last name", dob: "Date of birth", email: "Email", phone: "Mobile", em_name: "Emergency contact", em_phone: "Emergency phone" };
+    const drawProfile = (o) => {
+      pf.querySelectorAll(".tp-dl, .tp-body").forEach((x) => x.remove());
+      if (!o || !o.confirmed) { pf.hidden = true; return; }
+      pf.hidden = false; const d = o.data || {};
+      const dl = el("dl", "tp-dl");
+      const rows = [["Confirmed", dlong(o.confirmed_at.slice(0, 10))], ["Legal name", `${d.legal_first || ""} ${d.legal_last || ""}`.trim() || "–"], ["Goes by", d.preferred || "–"],
+        ["Mobile", d.phone ? `${fmtPhone(d.phone)}${d.texts_ok ? " · texts OK" : " · no texts"}` : "–"],
+        ["Emergency contact", d.em_name ? `${d.em_name}${d.em_rel ? ` (${d.em_rel})` : ""} · ${fmtPhone(d.em_phone || "")}` : "–"],
+        ["Other adults", (d.adults || []).length ? d.adults.map((a) => a.phone ? `${a.name} · ${fmtPhone(a.phone)}` : a.name).join(", ") : "None"],
+        ["Pets", d.pets ? (d.pets_type || "Yes") : "None"],
+        ["Vehicle", d.vehicle && (d.vehicle.make || d.vehicle.plate) ? [d.vehicle.color, d.vehicle.make, d.vehicle.plate && `plate ${d.vehicle.plate}`].filter(Boolean).join(" · ") : "None"]];
+      for (const [k, v] of rows) { const r = el("div", "tp-r"); const dd = el("dd", k === "Mobile" || k === "Emergency contact" || k === "Other adults" ? "kh-sens" : null, v); r.append(el("dt", null, k), dd); dl.append(r); }
+      pf.append(dl);
+      if ((o.changed || []).length) {
+        const b = el("div", "tp-body tp-review");
+        if (o.reviewed_at) b.append(el("p", "st-note", `Changes from our records reviewed ${dlong(o.reviewed_at.slice(0, 10))}${o.reviewed_by ? ` by ${o.reviewed_by}` : ""}.`));
+        else {
+          b.append(el("p", "tp-flag", `Changed from our records: ${o.changed.map((k) => LABEL[k] || k).join(", ")}. Check them against the lease.`));
+          const btn = el("button", "t-btn", "Mark reviewed"); btn.type = "button";
+          btn.addEventListener("click", async () => { btn.disabled = true; try { const r = await fetch(`/api/tenant/profile/review?${new URLSearchParams({ property, unit })}`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }); drawProfile(await r.json()); } catch (e) { btn.disabled = false; } });
+          b.append(btn);
+        }
+        pf.append(b);
+      }
+      if (window.khMarkSensitive) window.khMarkSensitive();
+    };
+    get(`/api/tenant/profile?${new URLSearchParams({ property, unit })}`).then(drawProfile);
     const act = card("Activity"); left.append(act);
     // Messages, Documents, Repairs, Emails
     const msgs = card("Messages"); right.append(msgs);

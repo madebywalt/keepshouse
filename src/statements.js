@@ -64,7 +64,7 @@ function page({ title, tenant, email, property, unit, lines, start, end, today, 
   const owed = bal;
   const closing = owed > 0 ? `Balance due ${money(owed)}` : owed < 0 ? `Credit balance ${money(-owed)}` : "Paid in full";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${esc(title)} · ${esc(tenant)} · ${BRAND.name}</title>
+<meta name="robots" content="noindex,nofollow"><title>${esc(title)} · ${esc(tenant)} · ${esc(BRAND.name)}</title>
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#EFEDE7;color:#111614;font:15px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
 .sheet{max-width:760px;margin:24px auto;background:#FBFAF6;border:1px solid #E3E0D8;border-radius:14px;padding:36px}
