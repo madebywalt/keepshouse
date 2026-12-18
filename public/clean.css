@@ -694,3 +694,12 @@ a.pd-host:hover { text-decoration: underline; }
 .imp-list .why { color: var(--ink-2); }
 .imp-list li.bad .why { color: var(--neg); }
 @media (max-width: 599px) { .imp-wrap { display: none; } .imp-list { display: block; } }
+
+/* ---------- Phones: nothing may push the page sideways ----------
+   iOS Safari gives date and time inputs a fixed minimum width, so a two-column form row could overflow the screen.
+   Inputs shrink to their column; the page itself never scrolls sideways (wide tables scroll inside their own box). */
+input, select, textarea { min-width: 0; max-width: 100%; }
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; display: block; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+input[type="file"] { max-width: 100%; }
+html, body { overflow-x: clip; }

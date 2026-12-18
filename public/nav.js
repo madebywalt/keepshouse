@@ -45,7 +45,8 @@
   // Phone: five high-level tabs (Home, Property, Money, Service, Settings). Each opens its section's first page, and
   // a row of pills at the top of the page switches between that section's pages .
   const I_set = ["/settings", "Settings", "gear", ["/settings"]];
-  const sections = [["Home", "dash", [I_dash]], ["Property", "bldg", [I_bldg, I_ten, I_ct]], ["Money", "rent", [I_rent, I_portal]],
+  // Phone tabs: Home, Property, Tenants, Service, Settings. Rent and the rent portal sit with Tenants.
+  const sections = [["Home", "dash", [I_dash]], ["Property", "bldg", [I_bldg, I_ct]], ["Tenants", "ten", [I_ten, I_rent, I_portal]],
     ["Service", "tix", [I_tix, I_msg, I_alert]], ["Settings", "gear", [I_set]]];
   const isOn = ([, , , match]) => match.some((m) => (m === "/" ? here === "/" : here === m || here.startsWith(m + "/")));
   const tabs = document.createElement("nav");
